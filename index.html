@@ -4,6 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Boundary Rush</title>
+<!--
+MIT License
+
+Copyright (c) 2026 Sameer Ahuja
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 <meta name="claude:search" content="A 3D cricket batting game for phones, built with three.js. Pick a right- or left-handed batter, slide across the crease or charge, and pull back and release, slingshot-style, to play twenty real strokes such as cover drives, pulls, cuts, sweeps and scoops against named pace and spin bowlers with changing field placements. Includes LBW decisions, stumpings, wides, no-balls and free hits, a pitch-marker ring, a timing bar, six replays and fireworks. An arcade T20 run-chase game with an nets mode.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
@@ -1149,17 +1172,13 @@ keeper.obj.userData.rdy=1;fielders.push(keeper);
 const bowlerF={lbl:'by the bowler',home:V(.3,0,-16.8),obj:bowler,spd:4,catchR:1.2,isBowler:true};fielders.push(bowlerF);
 
 /* ---------- batsman rig (IK) ---------- */
-const IDX={p:[0,3],fa:[3,1],bend:[4,1],side:[5,1],pf:[6,1],ff:[7,3],bf:[10,3],fl:[13,1],bl:[14,1],h:[15,3],d:[18,3],n:[21,3],kn:[24,1]},NP=25;
+const IDX={p:[0,3],fa:[3,1],bend:[4,1],side:[5,1],pf:[6,1],ff:[7,3],bf:[10,3],fl:[13,1],bl:[14,1],h:[15,3],d:[18,3],n:[21,3],kn:[24,1],heel:[25,1],elbow:[26,1]},NP=27;
 const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
 function fill(r,o){for(const k in o){const[i,n]=IDX[k];if(n===1)r[i]=o[k];else for(let j=0;j<n;j++)r[i+j]=o[k][j]}return r}
 const BASE=fill(new Float32Array(NP),{p:[0,.9,0],fa:0,bend:.22,side:0,pf:0,ff:[0,-.22,.3],bf:[0,.2,0],fl:0,bl:0,h:[.24,.95,.02],d:nrm([.06,-1,.2]),n:[0,0,-1],kn:0});
 const PZ=(o,from)=>fill(Float32Array.from(from||BASE),o);
 const POSE={stance:BASE,
- lift:PZ({h:[.12,1.24,.22],d:nrm([-.05,.75,.65]),n:[.6,0,-.8],bend:.2}),
- fpress:PZ({p:[.08,.86,-.22],ff:[.25,-.55,.55],bend:.32,h:[.12,1.22,.08],d:nrm([-.05,.75,.6]),n:[.6,0,-.8]}),
- bpress:PZ({p:[.08,.96,.12],bf:[.16,.3,0],ff:[0,-.08,.35],h:[.15,1.3,.2],d:nrm([-.05,.8,.55]),n:[.6,0,-.8]}),
- pre:PZ({p:[.06,.84,-.28],pf:.22,fa:-.04,ff:[.22,-.62,.62],bend:.38,h:[.17,1.0,.07],d:nrm([.3,.12,.95]),n:[.8,0,-.6]}),
- bpre:PZ({p:[.1,.95,.14],pf:.18,fa:-.03,bf:[.2,.3,.02],ff:[0,-.06,.36],bend:.2,h:[.16,1.28,.18],d:nrm([.15,.7,.7]),n:[.8,0,-.6]}),
+ lift:PZ({p:[.01,.885,.025],fa:-.1,bend:.26,h:[.34,1.17,.15],d:nrm([.41,.63,.75]),n:[.63,.2,-.75]}),
  leave:PZ({p:[.06,.95,.08],h:[.02,1.3,.18],d:nrm([-.18,.62,.76]),n:[1,0,0],bend:.15,fa:-.1}),
  cel:PZ({p:[0,.96,0],fa:.9,bend:.05,h:[.12,2.05,-.12],d:nrm([0,1,.15]),n:[0,0,-1],ff:[-.05,-.25,.8]}),
  sad:PZ({p:[0,.9,.02],fa:.4,bend:.5,h:[.22,.78,0],d:nrm([0,-1,.1])})};
@@ -1253,8 +1272,10 @@ function shoulders(Q){
 function fitImpact(Q,c){
  shoulders(Q);
  const d=J.bd.fromArray(Q,18).normalize();
+ // On a yorker contact moves down the blade, leaving the toe above the turf.
+ const strike=Math.max(SS,.858-c[1]/Math.max(.01,-d.y));
  for(let i=0;i<3;i++)for(const front of [true,false]){
-  const reach=front?SS:SS-.13,axis=_n.fromArray(c).sub(front?J.sF:J.sB),L=axis.length();
+  const reach=front?strike:strike-.13,axis=_n.fromArray(c).sub(front?J.sF:J.sB),L=axis.length();
   if(L<.001)continue;
   axis.divideScalar(L);
   const cos=clamp((L*L+reach*reach-.68*.68)/(2*L*reach),-1,1);
@@ -1262,7 +1283,7 @@ function fitImpact(Q,c){
    d.addScaledVector(axis,-d.dot(axis)).normalize().multiplyScalar(Math.sqrt(1-cos*cos)).addScaledVector(axis,cos).normalize()
   }
  }
- d.toArray(Q,18);_p.fromArray(c).addScaledVector(d,-SS).toArray(Q,15)
+ d.toArray(Q,18);_p.fromArray(c).addScaledVector(d,-strike).toArray(Q,15)
 }
 function applyRig(Q,ox,oz,wph,wa,tq){
  const r=rig;r.root.position.set(ox,0,oz);
@@ -1272,17 +1293,22 @@ function applyRig(Q,ox,oz,wph,wa,tq){
  J.hF.set(Q[0]-.11*sp,Q[1]-.04,Q[2]-.11*cp);J.hB.set(Q[0]+.11*sp,Q[1]-.04,Q[2]+.11*cp);
  const lf=Math.max(0,Math.sin(wph))*.11*wa,lb=Math.max(0,-Math.sin(wph))*.11*wa;
  J.tF.set(Math.cos(Q[9]),0,-Math.sin(Q[9]));J.tB.set(Math.cos(Q[12]),0,-Math.sin(Q[12]));
- J.aF.set(Q[7],.08+Q[13]+lf,Q[8]);J.aB.set(Q[10],.08+Q[14]+lb,Q[11]);
+ // Toe roll raises the rear heel around a fixed point of contact.
+ const roll=Q[25],toe=.194,raise=toe*Math.sin(roll)+.08*(Math.cos(roll)-1);
+ const shift=toe*(1-Math.cos(roll))+.08*Math.sin(roll);
+ J.aF.set(Q[7],.08+Q[13]+lf,Q[8]);J.aB.set(Q[10],.08+Q[14]+lb+raise,Q[11]).addScaledVector(J.tB,shift);
  J.pole.addVectors(J.hF,J.aF).multiplyScalar(.5).addScaledVector(J.tF,.8);ik(J.hF,J.aF,.46,.46,J.pole,J.kF,J.gF);
  J.pole.addVectors(J.hB,J.aB).multiplyScalar(.5).addScaledVector(J.tB,.8*(1-Q[24])).add(_p.set(0,-.9*Q[24],-.5*Q[24]));ik(J.hB,J.aB,.46,.46,J.pole,J.kB,J.gB);
  bone(r.thF,J.hF,J.kF);shin(r.shF,J.kF,J.aF,J.tF);r.knF.position.copy(J.kF);bone(r.thB,J.hB,J.kB);shin(r.shB,J.kB,J.aB,J.tB);r.knB.position.copy(J.kB);
  r.ftF.position.set(J.aF.x+J.tF.x*.07,J.aF.y-.025,J.aF.z+J.tF.z*.07);r.ftF.rotation.set(0,Q[9]+PI2,0);
- r.ftB.position.set(J.aB.x+J.tB.x*.07,J.aB.y-.025,J.aB.z+J.tB.z*.07);r.ftB.rotation.set(0,Q[12]+PI2,0);
+ r.ftB.rotation.set(roll,Q[12]+PI2,0,'YXZ');
+ r.ftB.position.set(0,-.025,.07).applyQuaternion(r.ftB.quaternion).add(J.aB);
 
  const d=J.bd.set(Q[18],Q[19],Q[20]).normalize(),n=J.bn.set(Q[21],Q[22],Q[23]);n.addScaledVector(d,-n.dot(d));if(n.lengthSq()<1e-4)n.set(0,0,-1).addScaledVector(d,-d.z);n.normalize();
  // the blade can't spin about its own long axis faster than ~28 rad/s: a key whose face would flip through the bat in a
  // frame or two is rolled round smoothly instead
  const tt=tq??clock,dtq=tt-(r.lastT??-9);r.lastT=tt;
+ if(dtq<0||dtq>.12)SW.pts.length=0;
  if(r.lastN&&dtq>0&&dtq<.1){_p.copy(r.lastN).addScaledVector(d,-r.lastN.dot(d));if(_p.lengthSq()>.01){_p.normalize();const ang=Math.acos(clamp(_p.dot(n),-1,1)),mx=28*dtq;
   if(ang>mx){const sg=Math.sign(_lk.crossVectors(_p,n).dot(d))||1;n.copy(_p).applyAxisAngle(d,sg*mx).normalize()}}}
  r.lastN=(r.lastN||V()).copy(n);
@@ -1295,14 +1321,18 @@ function applyRig(Q,ox,oz,wph,wa,tq){
  }
  r.glF.quaternion.copy(r.bat.quaternion);r.glB.quaternion.copy(r.bat.quaternion);
  r.bat.position.copy(J.H1);J.H2.copy(J.H1).addScaledVector(d,.13);
- J.pole.copy(J.sF).add(_p.set(0,-.4,-.75));ik(J.sF,J.H1,.35,.34,J.pole,J.eF,J.gF);
- J.pole.copy(J.sB).add(_p.set(0,-.8,.5));ik(J.sB,J.H2,.35,.34,J.pole,J.eB,J.gB);
+ // Lead with the front elbow, then fold it as the shoulders rotate.
+ const turn=Q[3],lead=Q[26];
+ J.pole.copy(J.sF).add(_p.set(-.34*Math.sin(turn),-.46+.87*lead,-.74*Math.cos(turn)-.21));ik(J.sF,J.H1,.35,.34,J.pole,J.eF,J.gF);
+ J.pole.copy(J.sB).add(_p.set(.45*Math.sin(turn),-.8,.5*Math.cos(turn)));ik(J.sB,J.H2,.35,.34,J.pole,J.eB,J.gB);
  bone(r.uaF,J.sF,J.eF);bone(r.faF,J.eF,J.gF);r.elF.position.copy(J.eF);r.glF.position.copy(J.gF);
  bone(r.uaB,J.sB,J.eB);bone(r.faB,J.eB,J.gB);r.elB.position.copy(J.eB);r.glB.position.copy(J.gB);
  // eyes on the ball: head turns within a natural range
  r.torso.updateWorldMatrix(true,false);_lk.copy(ball.position);r.torso.worldToLocal(_lk);_lk.y-=.73;
  const hx=clamp(-Math.atan2(_lk.y,Math.hypot(_lk.x,_lk.z)),-.8,.55),hy=clamp(Math.atan2(_lk.x,_lk.z),-1.3,1.3);
- r.hx=r.hx==null?hx:r.hx+(hx-r.hx)*.3;r.hy=r.hy==null?hy:r.hy+(hy-r.hy)*.3;r.head.rotation.set(r.hx,r.hy,0,'YXZ');
+ const track=dtq>0&&dtq<.12?1-Math.exp(-dtq*15):1;
+ r.hx=lerp(r.hx??hx,hx,track);r.hy=lerp(r.hy??hy,hy,track);
+ r.head.rotation.set(r.hx,r.hy,-.55*Q[5],'YXZ');
  if(SW.mesh)updSwoosh();
 }
 // bat swing trail: a soft ribbon traced by the blade, brightest where the bat moves fastest, gone within ~8 frames
@@ -1337,96 +1367,206 @@ function evalClip(c,t,out){const K=c.keys;
   out[k]=a0*P0[k]+b0*h*m0+a1*P1[k]+b1*h*m1}
  return out}
 function poseAt(t,out){let c=null;for(const k of clips)if(k.t0<=t)c=k;if(!c){out.set(BASE);return out}return evalClip(c,t,out)}
-function clip(keys,t0){t0=t0??clock;poseAt(t0,tmpQ);const k=keys.filter(x=>x.t>t0+.004).sort((a,b)=>a.t-b.t);clips=clips.filter(c=>c.t0<t0);clips.push({t0,base:Float32Array.from(tmpQ),keys:k})}
+function clip(keys,t0){t0=t0??clock;poseAt(t0,tmpQ);const k=keys.filter(x=>x.t>t0+.004).sort((a,b)=>a.t-b.t);
+ // Split long rotations before interpolation. Keep all other channels on their
+ // original Hermite curve, including anticipation and the exact impact time.
+ const c={t0,base:Float32Array.from(tmpQ),keys:k};
+ const mids=[];
+ for(let i=0;i<k.length;i++){
+  const a=i?k[i-1].p:c.base,b=k[i].p;
+  if(a[18]*b[18]+a[19]*b[19]+a[20]*b[20]<-.38){
+   const t=((i?k[i-1].t:t0)+k[i].t)*.5,p=evalClip(c,t,new Float32Array(NP));
+   setV(p,18,arcMid(a,b,.5));mids.push({t,p})
+  }
+ }
+ if(mids.length)c.keys=k.concat(mids).sort((a,b)=>a.t-b.t);
+ clips=clips.filter(old=>old.t0<t0);clips.push(c)}
 const to=(p,dur,t0)=>clip([{t:(t0??clock)+dur,p}],t0);
 
 /* ---------- shot poses ---------- */
-const hf=(c,d)=>[c[0]-d[0]*SS,c[1]-d[1]*SS,c[2]-d[2]*SS];
-const perpZ=u=>{const a=[u[2],0,-u[0]],b=[-u[2],0,u[0]];return a[2]<b[2]-1e-3?a:b[2]<a[2]-1e-3?b:[1,0,0]};
-function shotKeys(key,c,th){
- const S=SHOTS[key],s=Math.sin(th),u=[s,0,-Math.cos(th)],pz=perpZ(u),K=[];
- const add=(dt,o,from)=>{const p=PZ(o,from);K.push({dt,p});return p};
- switch(S.arch){
-  case 'drive':{const ffx=.06+.24*s,d=nrm([.05*s,-1,.16]),h=hf(c,d),px=.05+ffx*.4+(c[0]-.3)*.3;
-   add(-.14,{p:[.03,.86,-.25],ff:[ffx*.8,-.66,.6],fl:.09,h:[.12,1.22,.12],d:nrm([-.05,.7,.7]),bend:.35,n:u});
-   const Cp=add(0,{p:[px,.8,-.42],fa:.15-.3*s,bend:.52,side:-.2,pf:.3,ff:[ffx,-.8,.75+.35*s],bf:[0,.22,-.1],h,d,n:u});
-   if(S.def)add(.25,{h:[h[0],h[1]-.04,h[2]-.03],d:nrm([d[0],-1,.32])},Cp);
-   else if(S.loft)add(.32,{fa:.55-.3*s,bend:.22,side:-.08,h:[.12+.54*u[0],1.53,-.22+.5*u[2]],d:nrm([u[0]*.75,.62,u[2]*.75]),n:nrm([-.62*u[0],.75,-.62*u[2]]),bf:[0,.22,-.45],bl:.05},Cp);
-   else add(.28,{fa:.45-.35*s,bend:.3,side:-.1,h:[.12+.48*u[0],1.34,-.25+.46*u[2]],d:nrm([u[0]*.85,.52,u[2]*.85]),n:nrm([-.52*u[0],.85,-.52*u[2]]),bf:[0,.22,-.3],bl:.03},Cp);
-   break}
-  case 'pull':{const hook=key==='hook',d=nrm([Math.min(-.45,pz[0]-.48),hook?.08:-.12,Math.min(-.25,pz[2])]),h=hf(c,d);
-   add(-.15,{p:[.12,.95,.12],fa:.2,bf:[.26,.3,0],bl:.08,ff:[-.05,-.15,.6],h:[.48,1.48,-.04],d:nrm([0,.85,.5])});
-   const Cp=add(0,{p:[.14,.9,.14],fa:.95,bend:.12,side:.05,pf:.8,ff:[-.25,-.12,1.3],bf:[.28,.3,.1],h,d,n:u});
-   // the bat keeps sweeping round on the line of the shot before it wraps over the shoulder (never flips through the body)
-   add(.07,{fa:1.2,bend:.12,pf:.95,h:[(h[0]-.2)/2,(h[1]+(hook?1.25:1.1))/2+.04,(h[2]-.3)/2],d:nrm([u[0]*.9,hook?.3:.15,u[2]*.9]),n:[0,-1,0]},Cp);
-   add(.14,{fa:1.45,bend:.12,pf:1.05,h:[-.2,hook?1.25:1.1,-.3],d:nrm([-.2,hook?.25:.05,.95]),n:[0,-1,0]},Cp);
-   add(.32,{fa:1.75,bend:.1,pf:1.25,bf:[.28,.3,.55],fl:.05,h:[-.18,hook?1.36:1.28,-.02],d:nrm(hook?[.45,.25,.86]:[.48,.1,.87]),n:[0,0,1]},K[K.length-1].p);break}
-  case 'cut':{const up=key==='upper',late=key==='latecut',d=nrm([Math.max(.28,pz[0]),up?.15:late?-.6:-.35,pz[2]]),h=hf(c,d);
-   add(-.15,{p:[.15,.95,.12],bf:[.33,.26,-.2],bl:.08,h:[.45,1.54,-.06],d:nrm([-.2,.8,.5])});
-   const Cp=add(0,{p:[.2,.88,.1],fa:.25,bend:.35,side:.15,pf:.1,ff:[.08,-.18,.4],bf:[.36,.24,-.25],h,d,n:u});
-   add(.3,up?{h:[.64,1.51,.08],d:nrm([.3,.55,.78]),fa:.3,bend:.15}:late?{h:[.63,.92,.28],d:nrm([.25,-.7,.7]),bend:.45}:{h:[.68,1.15,.12],d:nrm([.22,-.36,.85]),n:[0,1,0],fa:.12,bend:.32},Cp);break}
-  case 'back':{const d=nrm([.02,-1,-.1]),h=hf(c,d);
-   add(-.14,{p:[.06,.98,.12],bf:[.12,.3,0],ff:[.02,-.05,.35],fl:.06,h:[.15,1.35,.2],d:nrm([-.05,.8,.6])});
-   const Cp=add(0,{p:[.08,1,.12],fa:.15,bend:.22,ff:[.02,0,.4],bf:[.12,.3,0],h,d,n:u});
-   add(.25,S.def?{h:[h[0],h[1]-.02,h[2]+.02],d:nrm([0,-1,.15])}:{h:[.18+.35*u[0],1.12,-.2+.4*u[2]],d:nrm([u[0]*.85,.45,u[2]*.85]),n:nrm([-.45*u[0],.85,-.45*u[2]])},Cp);break}
-  case 'flick':{const g=key==='glance',d=nrm([.08,-1,.12]),h=hf(c,d);
-   add(-.14,{p:[.02,.86,-.22],ff:[0,-.6,.6],fl:.08,h:[.12,1.2,.1],d:nrm([-.05,.7,.7])});
-   const Cp=add(0,{p:[.04,.82,g?-.25:-.38],fa:.05,bend:.45,side:-.15,pf:.25,ff:[-.02,g?-.5:-.74,.7],bf:[0,.22,-.1],h,d,n:u});
-   add(.3,g?{h:[.05,.85,-.4],d:nrm([-.6,-.5,.6])}:{fa:.55,bend:.3,h:[-.1,1.05,-.7],d:nrm([-.9,.25,-.15])},Cp);break}
-  case 'sweep':{const slog=key==='slogsweep',d=nrm([pz[0],-.12,pz[2]]),h=hf(c,d);
-   add(-.15,{p:[.06,.62,-.3],ff:[.2,-.95,1],bf:[-.02,.42,0],kn:1,bend:.5,h:[.45,.95,-.35],d:nrm([.6,.7,-.2])});
-   const Cp=add(0,{p:[.06,.5,-.32],fa:.3,bend:.7,side:-.1,pf:.4,ff:[.2,-.95,1],bf:[-.02,.42,0],kn:1,h,d,n:u});
-   add(.3,slog?{fa:.95,h:[-.28,1.12,-.22],d:nrm([.35,.38,.86])}:{fa:.9,h:[-.25,.78,-.4],d:nrm([-.15,.4,.9])},Cp);break}
-  case 'scoop':{const d=nrm([0,-.25,-1]),h=hf(c,d);
-   add(-.15,{p:[.05,.62,-.3],ff:[.12,-.9,.8],bf:[-.02,.42,0],kn:1,bend:.5,h:[.15,.75,-.3],d:nrm([0,-.6,-.8]),n:[0,1,0]});
-   const Cp=add(0,{p:[.05,.55,-.35],fa:.15,bend:.6,ff:[.12,-.9,.8],bf:[-.02,.42,0],kn:1,h,d,n:[0,1,0]});
-   add(.3,{h:[0,1.0,-.3],d:nrm([0,.42,.9]),n:[0,0,1]},Cp);break}
+/* Batting. All targets are in the right-hander's crease frame (+x off side, -z bowler).
+   The mirror handles left-handers. Key times are relative to contact in seconds. */
+function stroke(key,c,th,power=1){
+ const S=SHOTS[key],a=S.arch,loft=!!S.loft,back=a==='back'||a==='pull'||a==='cut';
+ const x=Math.sin(th),z=-Math.cos(th),line=clamp(c[0]-.32,-.42,.55);
+ const on=a==='flick'||x<-.32,low=a==='sweep'||a==='scoop',hook=key==='hook',late=key==='latecut';
+ const effort=clamp(power,.4,1),lift=loft?.22:0;
+ const step=clamp(.055+.42*line,-.14,.31),plant=[step,-.79-.05*effort,.86-.38*x];
+ const ready=PZ(back?{
+  p:[.07,.91,.07],bf:[.16,.28,.1],bl:.07,ff:[0,-.18,.56],pf:.15,bend:.2,
+  h:[.34,1.34,.1],d:nrm([.43,.71,.57]),n:[.55,.16,-.8]
+ }:{
+  p:[.025,.865,-.14],ff:[step*.65,-.46,.6],fl:.09,fa:-.13,pf:.08,bend:.29,
+  h:[.32,1.25,.08],d:nrm([.34,.72,.6]),n:[.65,.12,-.75]
+ });
+ if(a==='scoop')setV(ready,18,nrm([.87,.15,.42]));
+ // Load over the supporting foot. Leave the wrists cocked as the front foot lands.
+ let wind,impact,blade;
+ switch(a){
+ case 'drive':
+ case 'flick':{
+  const glance=key==='glance',straight=key==='sdrive'||key==='lstraight';
+  if(glance)plant[1]=-.53;
+  wind=PZ({p:[step*.52,.835,-.29],ff:plant,fl:.035,fa:-.16,pf:.19,bend:.36,side:-.12,
+   h:[.35+line*.25,1.17+lift*.38,-.19],d:nrm([.25,.32+lift,.98]),n:[.52,.72,-.26]});
+  impact=PZ({p:[.08+.4*line,.795,glance?-.25:-.415],fa:straight?.28:on?.48:.18-.23*x,
+   bend:clamp(.59-.28*c[1],.32,.57),side:-.19,pf:on?.56:.32,ff:plant,heel:.18,
+   elbow:S.def?.45:.9,n:[x,loft?.4:.025,z]});
+  blade=[clamp(line*.72,-.22,.38),-1,S.def?.22:on?.04:.11];break
  }
- fitImpact(K[1].p,c);
- K.push({dt:.9,p:K[K.length-1].p});return K}
-// Fill in the downswing and the release through the ball. Mid-downswing the hands lead and the bat lags behind (wrists
-// still cocked), hips are already turning ahead of the shoulders. Just after contact the hands keep travelling down the
-// target line before the follow-through decelerates into a held finish.
-const _v3=(P,i)=>[P[i],P[i+1],P[i+2]];
+ case 'back':
+  wind=PZ({p:[.08,.94,.125],bf:[.16,.3,.15],ff:[.02,-.09,.6],fl:.055,fa:-.1,pf:.16,
+   h:[.36,1.31,.05],d:nrm([.4,.45,.85]),n:[.65,.55,-.4]});
+  impact=PZ({p:[.095,.94,.105],fa:.27,pf:.24,bend:.25,ff:[.02,-.08,.68],bf:[.16,.3,.15],
+   elbow:.62,n:[x,.04,z]});
+  blade=[line*.45,-1,-.04];break
+ case 'pull':
+  wind=PZ({p:[.14,.895,.11],fa:.28,pf:.53,bend:.16,bf:[.24,.29,.28],ff:[-.12,-.17,1.12],fl:.07,
+   h:[.56,hook?1.54:1.37,-.23],d:nrm([.87,.52,.14]),n:[-.14,.04,-.99]});
+  impact=PZ({p:[.115,.875,.07],fa:1.06,pf:.94,bend:hook?-.09:.14,side:.09,
+   ff:[-.21,-.18,1.38],bf:[.24,.29,.28],n:[x,hook?.43:-.1,z],elbow:.72});
+  blade=[-.36+line*.55,clamp((c[1]-1.3)*.82,-.43,.36),-.98];break
+ case 'cut':
+  wind=PZ({p:[.17,.91,.12],fa:-.19,pf:.04,bend:.23,bf:[.29,.29,-.16],ff:[.045,-.16,.48],fl:.055,
+   h:[.48,1.44,-.21],d:nrm([.83,.63,.15]),n:[.55,-.7,-.22]});
+  impact=PZ({p:[.16+.18*line,.87,.095],fa:late?-.18:.21,pf:.16,bend:.31,side:.08,
+   ff:[.045,-.16,.48],bf:[.29,.29,-.16],n:[x,loft?.56:-.14,z],elbow:.6});
+  blade=[late?.86:.52,loft?.21:late?-.68:-.36,late?-.35:-.93];break
+ case 'sweep':
+ case 'scoop':{
+  const scoop=a==='scoop',ff=[scoop?.1:.16,-.91,1.13],bf=[-.02,.36,.94];
+  wind=PZ({p:[.07,.63,-.31],ff,bf,kn:.8,heel:.67,bend:.55,pf:.23,
+   h:[.54,.88,-.52],d:nrm(scoop?[.2,-.45,-.87]:[.85,.49,-.21]),n:[0,1,0]});
+  impact=PZ({p:[.07,.51,-.34],fa:scoop?.21:.54,bend:.71,side:-.15,pf:.45,ff,bf,kn:1,heel:.9,
+   n:scoop?[0,1,0]:[x,loft?.52:.06,z],elbow:.46});
+  blade=scoop?[0,-.36,-1]:[-.45,-.26,-.96];break
+ }}
+ setV(impact,18,nrm(blade));fitImpact(impact,c);
+ const h=impact.subarray(15,18),after=[];
+ function follow(dt,pose){
+  const p=PZ(pose,impact);setV(p,18,nrm(p.subarray(18,21)));
+  after.push({dt,p});return p
+ }
+ let finish;
+ if(S.def){
+  // Soft hands absorb the ball instead of completing a drive.
+  follow(.062,{h:[h[0],h[1]-.024,h[2]+.046],d:[impact[18],-1,.2],elbow:.28});
+  finish=follow(.22,{h:[h[0],Math.max(.87,h[1]-.065),h[2]-.025],d:[impact[18],-1,.12],elbow:.32});
+ }else if(a==='drive'||a==='back'){
+  // Extend through the line, then hinge up. The lofted bat finishes over the shoulder.
+  const punch=a==='back',wide=key==='sqdrive',turn=on?1.32:wide?.32:.88-.55*x;
+  const y=clamp(h[1],.83,1.32);
+  follow(.052,{h:[h[0]+.13*x,y+.06,h[2]+.18*z],d:[.74*x,-.68+.7*lift,.81*z],
+   fa:lerp(impact[3],turn,.3),pf:impact[6]+.095,heel:punch?0:.3,n:[x,.75,z],elbow:1});
+  follow(.136,{h:[.32+.51*x,1.21+lift,(punch?-.15:-.42)+.54*z],d:[.95*x,.24+lift,z],
+   fa:lerp(impact[3],turn,.68),pf:turn*.62,heel:punch?0:.44,bend:.34,elbow:.92,n:[-.3*x,1,-.3*z]});
+  const high=1.24+.24*effort+lift-(punch?.17:0);
+  finish=follow(punch?.25:.345,{h:[.21+.52*x,high,(punch?-.11:-.38)+.4*z],
+   d:[.52*x-(loft?.32:0),punch?.44:wide?.58:1,loft?.34:.42*z],
+   fa:turn,pf:turn*.69,heel:punch?0:.53,bend:loft?.02:.19,side:-.06,
+   p:[impact[0]+.06*x,punch?.93:.83,punch?.08:-.44],elbow:.28,n:[-.82,.18,.48]});
+ }else if(a==='pull'||a==='sweep'){
+  const level=low?.65:hook?1.53:1.21,depth=low?-.65:-.39;
+  follow(.057,{h:[h[0]-.24,h[1]+.08,h[2]-.12],d:[-1,loft?.14:-.16,-.31],fa:impact[3]+.32,
+   pf:impact[6]+.18,n:[-.28,-.82,.33],elbow:.52});
+  follow(.15,{h:[-.34,level+lift,depth],d:[-.85,.23+lift,.67],n:[.12,-1,.13],fa:low?1.18:1.72,
+   pf:low?.7:1.19,heel:low?.9:.32,bend:low?.56:.09,elbow:.25});
+  finish=follow(.345,{p:low?[.035,.52,-.36]:[.03,.91,.015],h:[-.39,level+.19+lift,depth+.24],
+   d:[.12,.36+lift,1],n:[.8,-.39,.08],fa:low?1.53:2.02,pf:low?.8:1.4,heel:low?.9:.48,
+   bend:low?.49:.075,side:.03,elbow:0});
+ }else if(a==='cut'){
+  follow(.062,{h:[h[0]+.14,h[1]+(loft?.1:-.055),h[2]+.075],d:[1,loft?.48:-.48,late?.52:-.21],
+   fa:.03,bend:.32,n:[.26,loft?.72:-.85,.34]});
+  finish=follow(late?.21:.3,{p:[.235,.91,.12],fa:late?-.39:-.13,pf:.055,bend:loft?.06:.31,
+   side:.02,h:[late?.59:.79,loft?1.57:late?.95:1.12,.12],d:[.44,loft?.9:late?-.52:-.23,.95],
+   n:[.38,-.85,.05],elbow:.15});
+ }else if(a==='flick'){
+  const glance=key==='glance';
+  follow(.058,{h:[h[0]-.08,h[1]+.06,h[2]-.08],d:[-.81,-.66,-.23],fa:.82,heel:.26,n:[-.7,.76,0]});
+  finish=follow(.27,{fa:glance?1.12:1.52,pf:.78,heel:.4,bend:.25,side:0,
+   h:[-.23,glance?1.04:1.35,-.5],d:[-.81,glance?-.11:.57,.83],n:[.28,.8,.22],elbow:.22});
+ }else{
+  follow(.08,{h:[.32,.8,-.68],d:[-.26,.76,-.65],n:[.07,.65,.76]});
+  finish=follow(.29,{h:[-.12,1.07,-.55],d:[-.52,.79,.65],fa:.89,bend:.31,n:[.26,-.51,.89]});
+ }
+ return {ready,wind,impact,after,finish}
+}
+function gatherStroke(plan,amount){
+ const {wind,impact}=plan,Q=lerpPose(new Float32Array(NP),wind,impact,amount);
+ // Lower body leads the trunk, which leads the hands and finally the blade.
+ for(let i=0;i<=14;i++){
+  const f=i>=7?.98:i===6?.92:i===3?.44:.78;
+  Q[i]=lerp(wind[i],impact[i],f)
+ }
+ setV(Q,18,nrm(lv(wind.subarray(18,21),impact.subarray(18,21),amount*.68)));
+ return Q
+}
+function prepareStroke(){
+ const len=lenCat(),pf=predictAt(GZ+mvT.z-.78),rel=pf.x*hand-Ox();
+ // Read a held slingshot or an already chosen AI stroke. Never commit a hit here.
+ const aim=!BOWL&&cfg.ctl!=='swipe'&&down&&Math.hypot(down.dx||0,down.dy||0)>14;
+ const ai=BOWL&&AI&&!AI.leave?AI:null;
+ const th=ai?hand*ai.th:aim?hand*clamp(Math.atan2(-down.dx,down.dy),-2.9,2.9):0;
+ const key=classify(th,ai?ai.loft:aim&&down.loft,ai&&ai.block,len,pf.y,rel);
+ const S=SHOTS[key],pred=predictAt(Oz()+S.cz),cy=CY[S.arch];
+ const plan=stroke(key,[clamp(pred.x*hand-Ox(),-.2,1.02),clamp(pred.y,...cy),S.cz],th);
+ D.stanceKey=key;const t=pred.t;
+ clip([{t:t-.235,p:plan.ready},{t:t-.124,p:plan.wind},
+       {t:t-.027,p:gatherStroke(plan,.64)},{t:t+.24,p:plan.wind,hold:true}])
+}
+function swingKeys(plan,start,tc,S){
+ const keys=[],{wind,impact,after,finish}=plan,span=tc-start;
+ const loaded=span>.155;
+ if(loaded)keys.push({t:tc-.126,p:wind});
+ const dt=loaded?.126:span;
+ const P=loaded?wind:poseAt(start,new Float32Array(NP));
+ const M=lerpPose(new Float32Array(NP),P,impact,.66);
+ for(let i=0;i<=14;i++)M[i]=lerp(P[i],impact[i],i>=7?.985:i===3?.53:.84);
+ // Spherical midpoint prevents the bat shortening or reversing as it drops.
+ setV(M,18,arcMid(P,impact,.44));
+ keys.push({t:tc-dt*.46,p:M},{t:tc,p:impact});
+ for(const k of after)keys.push({t:tc+k.dt,p:k.p});
+ // Release tension in the shoulders while watching the shot, then lower the
+ // blade outside the pads. A held duplicate pose used to freeze the entire body.
+ const t=keys[keys.length-1].t,relax=PZ({bend:finish[4]+.045,fa:finish[3]*.96},finish);
+ relax[16]-=S.def?.018:.064;
+ keys.push({t:t+.19,p:relax});
+ const recovery=settleKeys(relax,t+.19);
+ if(!S.def){
+  const rest=recovery[0].p;
+  const m=lerpPose(new Float32Array(NP),relax,rest,.42);
+  if(relax[3]>1.05){
+   // Unwind on the leg side before bringing the hands back across the chest.
+   m[15]=-.32;m[17]=Math.min(-.49,m[17]-.18);setV(m,18,nrm([-.89,-.35,.25]))
+  }else{
+   setV(m,18,arcMid(relax,rest,.43));m[17]-=.115
+  }
+  keys.push({t:t+.44,p:m})
+ }
+ return keys.concat(recovery)
+}
+function arcMid(P,Q,u){
+ const a=V().fromArray(P,18).normalize(),b=V().fromArray(Q,18).normalize();
+ const angle=Math.acos(clamp(a.dot(b),-1,1));
+ if(angle<.001)return a.toArray();
+ const tangent=b.addScaledVector(a,-a.dot(b));
+ if(tangent.lengthSq()<.003){
+  tangent.set(.4,0,-1);tangent.addScaledVector(a,-a.dot(tangent))
+ }
+ return a.multiplyScalar(Math.cos(angle*u)).addScaledVector(tangent.normalize(),Math.sin(angle*u)).normalize().toArray()
+}
 function setV(P,i,v){P[i]=v[0];P[i+1]=v[1];P[i+2]=v[2]}
 const lv=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
 /* After the stroke: hold the finish for a beat, then let the bat come down, stand up tall over the feet the stroke left
  behind (no sliding), and finally ground the bat beside the front foot and watch the ball. */
 function settleFrom(F,stage){const Q=Float32Array.from(F),fx=F[7],fz=F[8],bx=F[10],bz=F[11],st=Math.hypot(fx-bx,fz-bz);
  Q[0]=lerp(F[0],(fx+bx)/2,.6);Q[2]=lerp(F[2],(fz+bz)/2,.7);Q[1]=.94-.1*clamp(st-.45,0,1);
- Q[3]=F[3]*(stage?.15:.35);Q[6]=F[6]*(stage?.2:.4);Q[4]=stage?.1:.16;Q[5]=0;Q[13]=0;Q[14]=0;Q[24]=0;
+ Q[3]=F[3]*(stage?.15:.35);Q[6]=F[6]*(stage?.2:.4);Q[4]=stage?.1:.16;Q[5]=0;Q[13]=0;Q[14]=0;Q[24]=0;Q[25]=0;Q[26]=0;
  const hz=Math.min(fz,bz)+.05*(stage?1:0);
  if(stage){setV(Q,15,[.2,.88,hz]);setV(Q,18,nrm([.06,-1,-.12]));setV(Q,21,[0,0,-1])}
  else{setV(Q,15,[.16,1.02,hz-.08]);setV(Q,18,nrm([.12,-1,-.4]));setV(Q,21,[.3,0,-.95])}
  return Q}
 function settleKeys(P,t0){return[{t:t0+.55,p:settleFrom(P,0)},{t:t0+1.35,p:settleFrom(P,1),hold:true}]}
-function enrichSwing(keys,ts,tc,S){
- const ci=keys.findIndex(k=>Math.abs(k.t-tc)<1e-6);if(ci<0)return keys;const C=keys[ci].p;
- let pi=-1;for(let j=ci-1;j>=0;j--)if(keys[j].t>ts+.004){pi=j;break}
- const P=pi>=0?keys[pi].p:poseAt(ts,new Float32Array(NP)),tp=pi>=0?keys[pi].t:ts,sw=tc-tp;
- if(sw>.025&&!S.def){const M=lerpPose(new Float32Array(NP),P,C,.5);
-  // Land the stride before the wrists uncock. Cross-bat shots load the back leg.
-  const across=S.arch==='pull'||S.arch==='cut',stride=across?.88:.94;
-  for(let i=7;i<=14;i++)M[i]=lerp(P[i],C[i],stride);
-  for(let i=0;i<3;i++)M[i]=lerp(P[i],C[i],across?.72:.8);
-  setV(M,15,lv(_v3(P,15),_v3(C,15),.62));setV(M,18,nrm(lv(_v3(P,18),_v3(C,18),across?.39:.42)));setV(M,21,lv(_v3(P,21),_v3(C,21),.4));
-  M[6]=P[6]+(C[6]-P[6])*.8;M[3]=P[3]+(C[3]-P[3])*.42;
-  keys.splice(ci,0,{t:tp+sw*.58,p:M});
-  const c2=ci+1,F=keys[c2+1]&&keys[c2+1].p;
-  // after contact the swing decays like 1-(1-t/T)^3, so ~40% of the way to the finish is covered in the first 60 ms
-  if(F&&keys[c2+1].t-tc>.1){
-   const tf=keys[c2+1].t-tc,fr=1-Math.pow(1-.06/tf,3),T=lerpPose(new Float32Array(NP),C,F,fr),dc=_v3(C,18);
-   // Carry the hands down the shot line, then fold the elbows into the finish.
-   const extension=S.arch==='drive'||S.arch==='back'?.095:S.arch==='flick'?.055:0;
-   T[15]+=extension*C[21];T[17]+=extension*C[23];
-   T[3]=lerp(C[3],F[3],fr*.76);T[6]=lerp(C[6],F[6],fr*.55);
-   setV(T,18,nrm(lv(dc,_v3(F,18),fr)));
-   keys.splice(c2+1,0,{t:tc+.06,p:T})}}
- for(const k of keys){if(k.t<=tc+1e-6)continue;const P=k.p;const ceiling=S.loft?2.22:2.03,top=P[16]+.84*P[19];
-  if(top>ceiling){const dy=(ceiling-P[16])/.84,hz=Math.hypot(P[18],P[20])||1,f=Math.sqrt(Math.max(0,1-dy*dy))/hz;P[18]*=f;P[20]*=f;P[19]=dy}}
- const L=keys[keys.length-1];L.hold=true;if(keys.length>1){const F=keys[keys.length-2];F.hold=true;L.t=F.t+(S.def?.2:.26)}
- keys.push(...settleKeys(L.p,L.t));
- return keys}
 function classify(th,loft,block,len,hc,relx){
  if(block)return len==='short'?'bdef':'fdef';
  const a=th*180/Math.PI,spin=B&&B.kind==='spin';
@@ -1889,7 +2029,8 @@ function play(s){
  const su=suitability(key,len,relx);
  Object.assign(s,{key,S,zc,len,relx,suit:su.s,hint:su.hint,miss,tc:pc.past?pc.t:null,res:false});
  shot=s;
- const tcont=clamp(pc.t,s.ts+.04,s.ts+.2),keys=enrichSwing(shotKeys(key,[cx,cyy,S.cz],thR).map(k=>({t:tcont+k.dt,p:k.p})),s.ts,tcont,S);clip(keys,s.ts);
+ const tcont=clamp(pc.t,s.ts+.04,s.ts+.2);
+ clip(swingKeys(stroke(key,[cx,cyy,S.cz],thR,s.pow),s.ts,tcont,S),s.ts);
 }
 function resolve(err,tNow){
  const S=shot.S;shot.res=true;const W=windows(),a=Math.abs(err),st=striker(),set=setLevel(st),del=D.diff||.45,press=pressure();
@@ -1936,7 +2077,7 @@ function resolve(err,tNow){
  const v=V(Math.sin(th)*Math.cos(el)*sp,Math.sin(el)*sp,-Math.cos(th)*Math.cos(el)*sp),dir=V(v.x,0,v.z).normalize();
  tok(ql==='perfect'?1:q==='edge'?.35:q==='block'?.3:q==='mistime'?.45:.7);buzz(ql==='perfect'?35:15);
  sparkAt(D.pos,dir,ql==='perfect'?(fire?0xff8a1a:0xffd23f):0xffffff,ql==='perfect'?40:q==='block'?6:16);
- if(ql==='perfect'){shake.a=.12;flash();slow=S.loft?.45:.18;trailColor(fire?0xff8a1a:0xffd23f)}
+ if(ql==='perfect'){shake.a=.055;flash();slow=S.loft?.45:.18;trailColor(fire?0xff8a1a:0xffd23f)}
  let tr=simulate(D.pos,v),ev;({tr,ev}=fieldEvent(tr,press,ql==='perfect'));const beaten=ev.beaten;
  // name every fielder the ball beat, in the ring and the deep as well, so a misfield is never left unexplained
  for(const b of beaten){if(b.ground)b.ic=passBy(b.f,tr,b.i);const nm=b.f.keeper?'the keeper':b.f.isBowler?'the bowler':b.f.name;later(Math.max(0,tr[b.ic??b.i].t-.05),()=>fb(b.ground?`Beat ${nm}!`:b.m&&b.m.margin<.12?`Too quick for ${nm}!`:`Just past ${nm}!`))}
@@ -2196,7 +2337,7 @@ function showAim(dx,dy){const w=$('pwr'),a=$('aim');if(!down)return;const L=Math
  if(L<14){a.style.opacity=0;return}const ang=Math.atan2(-dy,-dx);a.style.left=down.x+'px';a.style.top=down.y+'px';a.style.width=(46+p*120)+'px';a.style.transform=`rotate(${ang}rad)`;a.classList.toggle('loft',loft);a.style.opacity=1;const lb=a.querySelector('b');lb.textContent=loft?'LOFT':'';lb.style.transform=`rotate(${-ang}rad)`}
 function hideAim(){$('pwr').classList.remove('on');$('aim').style.opacity=0}
 addEventListener('pointermove',e=>{if(!down||e.pointerId!==down.id||!inPlay())return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.dx=dx;down.dy=dy;if(cfg.ctl==='swipe'){down.loft=Math.hypot(dx,dy)/Math.min(innerHeight,900)>.24;drawSwipe(down.x,down.y,dx,dy,true);return}down.loft=Math.hypot(dx,dy)/PULL()>.75;showAim(dx,dy);
- if(!down.lifted&&Math.hypot(dx,dy)>20&&(state==='runup'||state==='delivery')&&!shot&&!(D&&D.pos.z>Oz()-3)){down.lifted=true;to(POSE.lift,.22)}});
+ if(!down.lifted&&Math.hypot(dx,dy)>20&&(state==='runup'||state==='delivery')&&!shot&&!(D&&(D.pressed||D.pos.z>Oz()-3))){down.lifted=true;to(POSE.lift,.22)}});
 addEventListener('pointerup',e=>{if(!down||e.pointerId!==down.id)return;const dx=e.clientX-down.x,dy=e.clientY-down.y,sx=down.x,sy=down.y;down=null;hideAim();if(!inPlay()){$('swipe').style.opacity=0;return}
  const L=Math.hypot(dx,dy),et=e.timeStamp>1e12?undefined:e.timeStamp;
  if(cfg.ctl==='swipe'){if(L<16){$('swipe').style.opacity=0;play({block:true,th:0,pow:.5,et})}else{const n=L/Math.min(innerHeight,900);play({th:clamp(Math.atan2(dx,-dy),-2.9,2.9),loft:n>.24,pow:clamp(n/.34,.45,1),et});drawSwipe(sx,sy,dx,dy,false)}return}
@@ -2247,7 +2388,12 @@ const cFov=()=>BOWL?baseFov*.6:baseFov;
 function camTo(pos,lk,fov,dt,kp,kl){const a=1-Math.exp(-dt*kp),b=1-Math.exp(-dt*kl);camBase.lerp(pos,a);look.lerp(lk,b);camera.fov+=(fov-camera.fov)*a}
 function camApply(rdt){shake.a*=Math.exp(-rdt*7);camera.position.copy(camBase);if(shake.a>.003&&!reduced){camera.position.x+=rnd(-1,1)*shake.a;camera.position.y+=rnd(-1,1)*shake.a}camera.updateProjectionMatrix();camera.lookAt(look)}
 const _c1=V(),_c2=V();
-function followCam(dt){const b=ball.position,d=Math.hypot(b.x,b.z),dir=d>.6?_c1.set(b.x/d,0,b.z/d):_c1.set(0,0,-1);
+function contactCamera(dt){
+ if(BOWL||reduced||H.t>=.145)return dt;
+ // Ease into the chase rather than snapping away on the contact frame.
+ return dt*(.18+.82*ease(H.t/.145))
+}
+function followCam(dt){dt=contactCamera(dt);const b=ball.position,d=Math.hypot(b.x,b.z),dir=d>.6?_c1.set(b.x/d,0,b.z/d):_c1.set(0,0,-1);
  camTo(_c2.set(-dir.x*7+.3*hand,3+Math.min(d*.17,14),Math.max(4,-dir.z*7)),b,clamp(baseFov-d*.3,22,baseFov),dt,2.2,7)}
 let coachH=1;const TL=[];let lagTip=false;const CAL={e:[],prev:0};
 function previewKey(dx,dy){if(state!=='delivery'||!D||shot||D.past)return null;const L=Math.hypot(dx,dy);if(L<14)return null;
@@ -2272,7 +2418,7 @@ function updHelper(dt){const m=helper.material,md=helpDot.material,hm=hitC.mater
  m.opacity=rem>start?0:Math.min(.95*(.45+.55*coachH),m.opacity+dt*4);md.opacity=m.opacity?(good?1:.55):0;
  if(coachH>.45){const k=D.tk||0;if(k<1&&rem<=.3&&rem>.2){D.tk=1;D.tkT=clock;tick(660,.1)}else if(k<2&&rem<=.15&&rem>.05){D.tk=2;D.tkT=clock;tick(660,.1)}else if(k<3&&rem<=0&&rem>-.05){D.tk=3;D.tkT=clock;tick(1320,.16)}}}
 function beep(){if(!ac||!cfg.sound)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(1320,t);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.13)}
-function trackCam(dt){const b=ball.position,dx=b.x,dz=b.z+1.3,d=Math.hypot(dx,dz),dir=d>1?_c1.set(dx/d,0,dz/d):_c1.set(0,0,-1),back=8+d*.22;
+function trackCam(dt){dt=contactCamera(dt);const b=ball.position,dx=b.x,dz=b.z+1.3,d=Math.hypot(dx,dz),dir=d>1?_c1.set(dx/d,0,dz/d):_c1.set(0,0,-1),back=8+d*.22;
  camTo(_c2.set(-dir.x*back+.3*hand,4+d*.42,-1.3-dir.z*back),b,baseFov+clamp(d*.14,0,12),dt,1.8,5)}
 const bigHit=()=>H&&(H.ev.kind==='six'||H.ev.kind==='four');
 function runCam(dt){const b=ball.position;camTo(_c2.set(b.x*.15,16,12+Math.max(0,b.z)*.2),_c1.set(b.x*.25,0,-9+clamp(b.z+9,-30,30)*.15),baseFov+4,dt,2,3)}
@@ -2849,9 +2995,17 @@ function stepDelivery(dt){
   D.path.push({t:tNow,x:D.pos.x,y:D.pos.y,z:D.pos.z,ox:mv.x,oz:mv.z});
   if(shot&&!shot.res&&shot.tc==null&&pz<shot.zc&&D.pos.z>=shot.zc)shot.tc=tNow-(D.pos.z-shot.zc)/D.vel.z;
   if(shot&&!shot.res&&shot.tc!=null&&tNow>=Math.max(shot.tc,shot.ts+OFF())){ball.position.copy(D.pos);if(resolve(shot.tc-(shot.ts+OFF()),tNow))return}
-  if(!D.pressed&&!shot&&D.pos.z>Oz()-.78-.3*D.vel.z){D.pressed=true;to(lenCat()==='short'?POSE.bpress:POSE.fpress,.2)}
-  // the downswing starts before the shot is chosen: on a full or good length the bat loops back and out ~0.15 s out, then checks if no shot comes
-  if(!D.pre&&!shot&&D.pos.z>Oz()-.78-.16*D.vel.z){D.pre=true;const sh=lenCat()==='short';clip([{t:clock+.12,p:sh?POSE.bpre:POSE.pre},{t:clock+.42,p:sh?POSE.bpress:POSE.fpress,hold:true}])}
+  if(!shot&&!D.pressed&&D.pos.z>Oz()-.78-.365*D.vel.z){
+   D.pressed=true;prepareStroke()
+  }
+  // Allow a late slingshot choice to change the stride once, before planting.
+  if(D.pressed&&!D.checkedAim&&!shot&&!BOWL&&D.pos.z>Oz()-.78-.205*D.vel.z){
+   D.checkedAim=true;
+   if(cfg.ctl!=='swipe'&&down&&down.dx!=null){
+    const next=previewKey(down.dx,down.dy);
+    if(next&&next!==D.stanceKey)prepareStroke()
+   }
+  }
   if(!D.left&&!shot&&D.pos.z>Oz()-.85){D.left=true;if(D.pos.x*hand-Ox()>.57)to(POSE.leave,.18)}
   const rx=D.pos.x*hand-Ox(),rz=D.pos.z-Oz();
   if(!D.padded&&(!shot||!shot.res||shot.missed)&&D.pos.y<.8){
@@ -2903,12 +3057,21 @@ function startReplay(){
 function endReplay(){if(state!=='replay')return;$('replay').classList.remove('on');$('hud').style.opacity=1;RP=null;afterBall()}
 function pathAt(t){const P=D.path;if(!P.length)return null;let i=P.length-1;while(i>0&&P[i].t>t)i--;const a=P[i],b=P[Math.min(i+1,P.length-1)],u=b.t>a.t?clamp((t-a.t)/(b.t-a.t),0,1):0;return{x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u),z:lerp(a.z,b.z,u),ox:a.ox,oz:a.oz}}
 function updReplay(dt){
- const gd=dt*.75;RP.rt+=gd;const rt=RP.rt;let ox=H.ox,oz=H.oz;
+ // Slow the bat through impact, then cut to the existing ball tracker.
+ const focus=reduced?0:1-ease(clamp((Math.abs(RP.rt)-.085)/.17,0,1));
+ RP.rt+=dt*lerp(.75,.29,focus);const rt=RP.rt;let ox=H.ox,oz=H.oz;
  if(rt<0){const p=pathAt(H.cc+rt);if(p){ball.position.set(p.x,p.y,p.z);ox=p.ox;oz=p.oz}}else{const i=poseHit(rt);if(H.bx)poseBeaten(rt);if(i>=H.ev.stop&&rt>H.tr[H.ev.stop].t+.8)return endReplay()}
  poseAt(H.cc+rt,curQ);applyRig(curQ,GX+ox,GZ+oz,0,0,H.cc+rt);
- const b=ball.position,mixK=clamp((rt-.05)/.45,0,1);
+ if(!reduced&&rt<.31){
+  const cx=hand*(GX+ox+.12),cz=GZ+oz-.34;
+  const distance=Math.max(4.65,3.24/camera.aspect);
+  camBase.set(cx+hand*.95*distance,1.29,cz-.31*distance);
+  look.set(cx,1.13,cz);camera.fov=36;
+  trailPush();return
+ }
+ const b=ball.position,mixK=reduced?clamp((rt-.05)/.45,0,1):1;
  camBase.set(RP.cam.x+(b.x-RP.c.x)*.5,RP.cam.y+b.y*.5+Math.hypot(b.x-RP.c.x,b.z-RP.c.z)*.05,RP.cam.z+(b.z-RP.c.z)*.5);
- look.set(lerp(hand*(GX+ox),b.x,mixK),lerp(1,b.y,mixK),lerp(GZ+oz-.3,b.z,mixK));camera.fov=lerp(camera.fov,42,.2);
+ look.set(lerp(hand*(GX+ox),b.x,mixK),lerp(1,b.y,mixK),lerp(GZ+oz-.3,b.z,mixK));camera.fov=reduced?lerp(camera.fov,42,.2):42;
  trailPush();if(rt>3.6)endReplay()}
 
 /* ---------- main update ---------- */
