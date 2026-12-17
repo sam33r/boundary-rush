@@ -1529,7 +1529,12 @@ function evalClip(c,t,out){const K=c.keys;
   if(Math.abs(dP)<1e-6){m0=m1=0}else{const L=3*Math.abs(dP)/h;if(m0*dP<0)m0=0;else if(Math.abs(m0)>L)m0=Math.sign(m0)*L;if(m1*dP<0)m1=0;else if(Math.abs(m1)>L)m1=Math.sign(m1)*L}
   out[k]=a0*P0[k]+b0*h*m0+a1*P1[k]+b1*h*m1}
  return out}
-function poseAt(t,out){let c=null;for(const k of clips)if(k.t0<=t)c=k;if(!c){out.set(BASE);return out}return evalClip(c,t,out)}
+function poseAt(t,out){let c=null;for(const k of clips)if(k.t0<=t)c=k;if(!c){out.set(BASE);return out}evalClip(c,t,out);
+ // a swing traced along its plane moves only the hands, bat and face; the legs and trunk follow the stroke's own clip
+ // exactly, so pads, crease and stumpings are untouched
+ if(c.body){const Q=evalClip(c.body,t,bodyQ);for(let k=0;k<NP;k++)if(k<15||k>23)out[k]=Q[k]}
+ return out}
+const bodyQ=new Float32Array(NP);
 function clip(keys,t0){t0=t0??clock;poseAt(t0,tmpQ);const k=keys.filter(x=>x.t>t0+.004).sort((a,b)=>a.t-b.t);
  // Split long rotations before interpolation. Keep all other channels on their
  // original Hermite curve, including anticipation and the exact impact time.
@@ -1634,9 +1639,14 @@ function stroke(key,c,th,power=1){
   follow(.115,{h:[tx,lerp(y,high,.54),tz],d:[x,loft?.08:-.37,-run],
    fa:lerp(impact[3],turn,.63),pf:lerp(impact[6],turn,.39),heel:.51,bend:.345,side:-.26,
    p:[impact[0]+.04*x,.79,-.44],elbow:1,n:[.21*x,1,.21*z]});
-  finish=follow(loft?.297:.248,{h:[tx-.055,high,tz+.065],d:[x-.085,loft?2.35:wide?.46:.97,-run],
-   fa:turn,pf:.22+turn*.49,heel:.56,bend:loft?.155:.298,side:loft?-.135:-.225,
-   p:[impact[0]+.065*x,.81,-.44],elbow:.97,n:[-.28*x,1,-.35*z]});
+  // Ground stroke: the classic checked finish, the front elbow high, the hands out at chin height towards the target
+  // and the blade angled up after the ball, with the head over a deep front knee and the back toe dragged. Lofted:
+  // the full flowing finish, the bat wrapped over the front shoulder with the chest open to the bowler.
+  finish=follow(loft?.3:.25,loft?{h:[-.03+.16*x,1.47,-.44],d:[-.28+.3*x,.5,.84],
+   fa:turn+.3,pf:.3+turn*.55,heel:.85,kn:.12,bend:.2,side:-.12,p:[impact[0]+.07*x,.81,-.43],elbow:.55,n:[.9,0,-.3]}
+   :{h:[tx-.04,1.33,tz+.06],d:[.62*x,wide?.55:1.05,-.62*run],
+   fa:turn,pf:.22+turn*.49,heel:.8,kn:.22,bend:.42,side:-.22,
+   p:[impact[0]+.065*x,.755,-.5],elbow:1,n:[-.28*x,1,-.35*z]});
  }else if(a==='back'){
   const y=clamp(h[1],.968,1.275);
   follow(.062,{h:[h[0]+.17*x,y,h[2]-.19],d:[.54*x,-.91,-.54],fa:.44,n:[x,.56,-1],elbow:.91});
@@ -1650,8 +1660,9 @@ function stroke(key,c,th,power=1){
    fa:slog?1.08:1.5,pf:slog?.86:1.21,heel:.26,n:[-.29,-.75,-.02],elbow:.61});
   follow(.125,{h:[-.44,y,-.45],d:[-1,slog?.38:hook?.03:-.2,.34],n:[.17,-1,.09],
    fa:1.78,pf:1.32,heel:.38,bend:.11,p:[-.03,.886,slog?-.34:-.045],elbow:.37});
-  finish=follow(.287,{p:[-.09,.905,slog?-.315:-.09],h:[-.475,y+(slog?.225:.04),slog?-.51:-.36],
-   d:[-.88,slog?1.15:hook?-.08:.085,.62],n:[.65,-.63,.08],fa:2.04,pf:1.52,heel:.55,
+  // the finish wraps the bat round the front shoulder, pivoted on the back foot with the chest turned past square
+  finish=follow(.287,{p:[-.09,.905,slog?-.315:-.09],h:slog?[-.42,1.36,-.5]:[-.3,hook?1.5:1.4,-.05],
+   d:slog?[-.6,1.1,.5]:[.12,hook?.62:.4,.9],n:[.8,-.3,-.3],fa:2.1,pf:1.55,heel:.6,
    bend:.095,side:hook?.11:0,elbow:.08});
  }else if(a==='sweep'){
   // Sweep flat in front of the knee. Only the slog sweep opens the face
@@ -1672,11 +1683,13 @@ function stroke(key,c,th,power=1){
    finish=follow(.184,{fa:.08,pf:.21,bend:.28,h:[.714,y-.185,-.16],d:[.65,-.79,-.6],
     n:[.51,.24,.56],elbow:.21});
   }else{
-   follow(.129,{h:[.675,y,-.36],d:[-.28,loft?.96:.08,-1],fa:.705,pf:.45,
-    bend:.2,heel:.16,n:[.82,-.53,-.19],elbow:.32});
-   finish=follow(.274,{p:[.065,.91,.065],fa:1.01,pf:.67,bend:.115,heel:.29,side:.03,
-    h:[.32,upper?1.415:loft?1.36:1.245,-.49],d:[-.76,upper?1.34:loft?.96:.58,-.6],
-    n:[.46,-.49,-.83],elbow:.17});
+   // a checked cut: the arms punch out towards point and the wrists roll the face over the ball; the upper cut and
+   // the slash ride up and finish high over the off side instead
+   follow(.12,{h:[.7,loft?y+.1:y-.06,-.3],d:[.85,loft?.45:-.25,-.45],fa:.42,pf:.35,
+    bend:.24,heel:.16,n:[.3,loft?.5:-.9,.2],elbow:.32});
+   finish=follow(.27,{p:[.09,.9,.1],fa:.62,pf:.5,bend:.26,heel:.3,side:-.06,
+    h:loft?[.55,upper?1.58:1.5,-.2]:[.66,1.2,-.16],d:loft?[.5,upper?1.2:.9,.55]:[.78,-.08,.62],
+    n:loft?[.6,-.3,-.7]:[.2,-1,.25],elbow:.22});
   }
  }else if(a==='flick'){
   follow(.052,{h:[h[0]-.035,h[1]+.025,h[2]-.16],d:[glance?-.42:-.71,-.86,-.25],
@@ -1696,7 +1709,7 @@ function stroke(key,c,th,power=1){
   impact[28]=.19;
   for(const k of after)k.p[28]=roll*clamp(k.dt/.14,0,1)
  }
- return {ready,wind,impact,after,finish,padClearance:on&&(a==='drive'||a==='flick')?.16:0}
+ return {ready,wind,impact,after,finish,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0}
 }
 function gatherStroke(plan,amount){
  const {wind,impact}=plan,Q=lerpPose(new Float32Array(NP),wind,impact,amount);
@@ -1727,7 +1740,7 @@ function prepareStroke(){
  if(t-clock>.185)prep.push({t:t-.124,p:plan.wind});
  clip([...prep,{t:t-.027,p:gatherStroke(plan,.64)},{t:t+.24,p:plan.wind,hold:true}])
 }
-function swingKeys(plan,start,tc,S){
+function swingKeys(plan,start,tc,S,plain){
  const keys=[],{wind,impact,after,finish}=plan,span=tc-start;
  const loaded=span>.155;
  if(loaded)keys.push({t:tc-.126,p:wind});
@@ -1740,6 +1753,9 @@ function swingKeys(plan,start,tc,S){
  setV(M,18,arcMid(P,impact,.44));
  keys.push({t:tc-dt*.46,p:M},{t:tc,p:impact});
  for(const k of after)keys.push({t:tc+k.dt,p:k.p});
+ // trace the bat and hands from the top of the backlift to the finish along the swing plane (see swingPath)
+ if(!S.def&&!plain){const tw=loaded?tc-.126:start,tf=keys[keys.length-1].t,body={t0:tw,base:P,keys:keys.filter(k=>k.t>tw+1e-4)};
+  const arc=swingPath(body,tw,tc,tf,P,impact,finish,plan.tgt);keys.length=loaded?1:0;keys.push(...arc)}
  // Release tension in the shoulders while watching the shot, then lower the
  // blade outside the pads. A held duplicate pose used to freeze the entire body.
  const t=keys[keys.length-1].t,relax=PZ({bend:finish[4]+.045,fa:finish[3]*.96},finish);
@@ -1759,6 +1775,27 @@ function swingKeys(plan,start,tc,S){
  }
  return keys.concat(recovery)
 }
+/* How the stroke ends depends on how it came off. Middled, the batter holds the finish like a photograph (longest for
+ a perfect one) before relaxing; mistimed or edged, the swing is cut short with a jar, the blade drops away and the
+ batter rocks off balance. The swing up to contact is untouched, only the keys after it are swapped. */
+function finishStyle(ql){
+ const s=shot,c=s&&s.clip;if(!c||!s.plan||s.S.def||clips[clips.length-1]!==c)return;
+ const tc=s.tcont,A=s.plan.after,tf=tc+A[A.length-1].dt,K=c.keys,fi=K.findIndex(k=>Math.abs(k.t-tf)<1e-5);if(fi<0)return;
+ // the ball has been struck, so the whole body can now follow the finish (see poseAt)
+ c.body=null;
+ if(ql==='perfect'||ql==='good'){
+  const hold=ql==='perfect'?(s.S.loft?.55:.45):.22,F=K[fi].p,H=Float32Array.from(F);
+  H[4]+=.012;H[16]+=.008;K[fi].hold=true;
+  for(let i=fi+1;i<K.length;i++)K[i].t+=hold;
+  K.splice(fi+1,0,{t:tf+hold,p:H,hold:true});return}
+ if(ql!=='mistime'&&ql!=='edge')return;
+ const t0=Math.max(clock,tc)+.05,keep=K.filter(k=>k.t<=t0),hard=ql==='edge'?1:.7;
+ // the blade stops dead and kicks back a little off the jar, the hands sag, the batter tips off the line of the shot,
+ // then the bat hangs from loose wrists for a beat
+ const J=evalClip(c,t0-.015,new Float32Array(NP));J[16]-=.07*hard;J[4]+=.06*hard;J[5]+=(J[3]>.9?.09:-.09)*hard;J[25]=Math.max(J[25],.3);J[27]=0;J[26]*=.6;
+ const R=Float32Array.from(J),d=V().fromArray(J,18).lerp(V(.12,-1,-.25),.75*hard).normalize();setV(R,18,d.toArray());
+ R[16]-=.08;R[4]+=.04;R[3]*=.75;R[6]*=.85;R[5]*=.6;setV(R,21,[0,0,-1]);
+ c.keys=keep.concat([{t:t0+.09,p:J},{t:t0+.42,p:R,hold:true}],settleKeys(R,t0+.35))}
 function arcMid(P,Q,u){
  const a=V().fromArray(P,18).normalize(),b=V().fromArray(Q,18).normalize();
  const angle=Math.acos(clamp(a.dot(b),-1,1));
@@ -1770,6 +1807,41 @@ function arcMid(P,Q,u){
  return a.multiplyScalar(Math.cos(angle*u)).addScaledVector(tangent.normalize(),Math.sin(angle*u)).normalize().toArray()
 }
 function setV(P,i,v){P[i]=v[0];P[i+1]=v[1];P[i+2]=v[2]}
+/* Swing paths. A stroke is two linked levers turning in one swing plane: the arms swing from the shoulders and the bat
+ hinges at the wrists. On the way down the hands lead and the wrists stay cocked, then release late, so the blade whips
+ through the line and is at its fastest at contact; after it the arms carry on towards the target and the blade checks
+ into the finish. Sampling that model every frame gives the bat a clean arc (the body still follows the stroke's own
+ key poses), where blending pose to pose drew straight chords that made shots look stiff. */
+function swingPath(body,tw,tc,tf,W,C,F,T){
+ const v3=(P,i)=>V().fromArray(P,i),dW=v3(W,18).normalize(),dC=v3(C,18).normalize(),dF=v3(F,18).normalize();
+ // the plane holds the blade at contact and the way its toe is travelling, out towards the target
+ const N=V().crossVectors(dC,V().fromArray(T).normalize());
+ if(N.lengthSq()<.02)N.crossVectors(dW,dC).add(V().crossVectors(dC,dF));
+ N.addScaledVector(dC,-N.dot(dC)).normalize();
+ const ang=(a,v)=>Math.atan2(V().crossVectors(a,v).dot(N),a.dot(v));
+ // shoulder centre of a pose, the pivot of the arms
+ const mid=P=>{shoulders(P);return V().addVectors(J.sF,J.sB).multiplyScalar(.5)};
+ const split=(r,ref)=>{const h=r.dot(N),p=r.clone().addScaledVector(N,-h);return{L:p.length(),a:ang(ref,p),h}};
+ const rC=v3(C,15).sub(mid(C)),refH=rC.clone().addScaledVector(N,-rC.dot(N)).normalize(),hC=split(rC,refH),
+  hW=split(v3(W,15).sub(mid(W)),refH),hF=split(v3(F,15).sub(mid(F)),refH);
+ // the blade comes down from behind (a negative angle) and goes on through the line (positive), however far it turns
+ const wrap=(a,sg)=>a*sg<0?a+sg*2*Math.PI:a,bW={a:wrap(ang(dC,dW),-1),h:dW.dot(N)},bF={a:wrap(ang(dC,dF),1),h:dF.dot(N)},nC=v3(C,21),
+  _q=new THREE.Quaternion(),_o=V(),_n=V(),out=[];
+ const step=1/60,n0=Math.max(2,Math.round((tc-tw)/step)),n1=Math.max(3,Math.round((tf-tc)/step));
+ for(let i=1;i<=n0+n1;i++){
+  const t=i<=n0?tw+(tc-tw)*i/n0:tc+(tf-tc)*(i-n0)/n1,P=evalClip(body,t,new Float32Array(NP));
+  let ha,hh,hl,ba,bh;
+  if(t<=tc){const s=clamp((t-tw)/(tc-tw),0,1),ph=.4*s+.6*(1-(1-s)*(1-s)),pb=Math.pow(s,2.2);
+   ha=hW.a*(1-ph);hh=hW.h*(1-ph);hl=lerp(hW.L,hC.L,ph);ba=bW.a*(1-pb);bh=bW.h*(1-pb)}
+  else{const u=clamp((t-tc)/(tf-tc),0,1),qh=1-Math.pow(1-u,2.2),qb=1-Math.pow(1-u,2.6);
+   ha=hF.a*qh;hh=hF.h*qh;hl=lerp(hC.L,hF.L,qh);ba=bF.a*qb;bh=bF.h*qb}
+  _q.setFromAxisAngle(N,ha);_o.copy(refH).applyQuaternion(_q).multiplyScalar(hl).addScaledVector(N,hh).add(mid(P));setV(P,15,_o.toArray());
+  _q.setFromAxisAngle(N,ba);_o.copy(dC).applyQuaternion(_q).addScaledVector(N,bh).normalize();setV(P,18,_o.toArray());
+  // square the face to the swing through the hitting zone, then hand back to the stroke's own wrist roll
+  const w=Math.exp(-(((t-tc)/.07)**2));_n.copy(nC).applyQuaternion(_q);
+  setV(P,21,nrm(lv(P.subarray(21,24),_n.toArray(),w)));
+  out.push({t,p:P})}
+ return out}
 const lv=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
 /* After the stroke: hold the finish for a beat, then let the bat come down, stand up tall over the feet the stroke left
  behind (no sliding), and finally ground the bat beside the front foot and watch the ball. */
@@ -2431,7 +2503,9 @@ function play(s){
  Object.assign(s,{key,S,zc,len,relx,suit:su.s,hint:su.hint,miss,tc:pc.past?pc.t:null,res:false});
  shot=s;
  const tcont=clamp(pc.t,s.ts+.04,s.ts+.2);
- clip(swingKeys(stroke(key,[cx,cyy,S.cz],thR,s.pow),s.ts,tcont,S),s.ts);
+ s.plan=stroke(key,[cx,cyy,S.cz],thR,s.pow);s.tcont=tcont;
+ let body=null;if(!S.def){clip(swingKeys(s.plan,s.ts,tcont,S,true),s.ts);body=clips[clips.length-1]}
+ clip(swingKeys(s.plan,s.ts,tcont,S),s.ts);s.clip=clips[clips.length-1];s.clip.body=body;
 }
 // share of the usual play-and-miss chance left when the ball is heading for the stumps (see resolve)
 // ST_X: a cross-batted stroke swings across that line, so it keeps more of its miss chance (how batters are bowled
@@ -2460,6 +2534,7 @@ function resolve(err,tNow){
  let q=r<pMiss?'miss':r<pMiss+pEdge?'edge':r<pMiss+pEdge+pMid?'mid':'mistime';
  if(S.def&&q!=='miss'&&q!=='edge')q='block';
  const ql=q==='mid'?(a<W.p?'perfect':'good'):q;
+ finishStyle(ql);
  let why=shot.miss==='high'?'Beaten for bounce':shot.miss==='low'?'Bat came down over it':shot.miss==='wide'?'Reaching for a wide one':shot.miss==='cramped'?'Cramped for room':'';
  if(!why&&(q==='mistime'||q==='edge'||q==='miss')&&tau>.6)why=set<.45?'Not set yet, still playing himself in':del>.6?'Good delivery, too good':shot.suit<.8?shot.hint:press>.4?'The pressure told':'';
  if(!why)why=shot.hint||(D.loose?'Loose ball: '+D.loose:'');
