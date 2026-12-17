@@ -3664,10 +3664,38 @@ function startReplay(){
  // Discard tentative running and rewind both ends before the first replay frame.
  pendingReplay=false;RUN=null;updRunBtn();nsCel=0;ump0=null;runAnim(ump,0,0);
  ns.position.copy(H.nsStart);ns.rotation.set(0,0,0);runAnim(ns,0,0);
- RP={rt:Math.max(-.5,D.path[0].t-H.cc),c:V(c.x,0,c.z),cam:V(c.x+nx*8-dx*4,2.6,c.z+nz*8-dz*4)};
+ RP={rt:Math.max(-.5,D.path[0].t-H.cc),c:V(c.x,0,c.z),cam:V(c.x+nx*8-dx*4,2.6,c.z+nz*8-dz*4),dx,dz,
+  prog:reduced?'side':replayProg(dx,dz,H.ev.dist||0),p:V(),hasP:false,t:0};
+ // the front-row seat for the crowd camera: on the rope's edge where the ball comes down, a step to one side of its line
+ {const ax=e.x,az=e.z-FCZ,al=Math.hypot(ax,az)||1;RP.seat=V(ax/al*(R+2.5)-az/al*4,2.3,FCZ+az/al*(R+2.5)+ax/al*4)}
  homeFielders();H.f.obj.position.copy(H.start);for(const A of H.bx||[])A.f.obj.position.copy(A.st);
  SW.pts.length=0;updReplay(0);trailReset();
 }
+/* Replay cameras. Each six gets one of five camera programmes, picked to suit the hit and never the same one twice
+ running: 'side' tracks square of the wicket, 'orbit' circles the batter through the slowed strike, 'bowler' sits low
+ on the pitch at the bowler's end and watches it climb, 'chase' rides behind the ball out to the rope and 'crowd'
+ watches from the front row where it lands. */
+let lastRP='',rpSeed=7;
+function replayProg(dx,dz,dist){const straight=-dz>.8,pool=['side','orbit','chase','crowd'];
+ if(straight)pool.push('bowler','bowler');if(dist>=95)pool.push('crowd');
+ const opts=pool.filter(k=>k!==lastRP);rpSeed=(rpSeed*16807)%2147483647;const k=opts[rpSeed%opts.length];lastRP=k;return k}
+function replayCam(rt,ox,oz,dt){
+ const P=RP.prog,cx=hand*(GX+ox+.12),cz=GZ+oz-.34,b=ball.position,tr=RP.t+=dt;
+ if(rt<.31){
+  // the strike, slowed right down
+  if(P==='orbit'){const f=1.05-.85*tr,r=Math.max(4.3,3.1/camera.aspect);camBase.set(cx+hand*Math.sin(f)*r,1.2+.25*Math.cos(f),cz-Math.cos(f)*r);look.set(cx,1.1,cz);camera.fov=36}
+  else if(P==='bowler'||P==='crowd'){const r=Math.max(6.2,4.4/camera.aspect)-.5*tr;camBase.set(cx-hand*.25,.55,cz-r);look.set(cx,1.02,cz);camera.fov=30}
+  else if(P==='chase'){camBase.set(cx+hand*.7,1.55,cz+5.2-.4*tr);look.set(cx,1.1,cz-2);camera.fov=40}
+  else return false;
+  RP.p.copy(camBase);RP.hasP=true;return true}
+ const k=1-Math.exp(-dt*2.6),after=rt-.31;
+ if(P==='orbit'){const f=1.05-.85*tr,r=4.6+after*7;camBase.set(cx+hand*Math.sin(f)*r,1.4+Math.min(6,after*2.2),cz-Math.cos(f)*r);
+  look.lerp(_lk.set(b.x,b.y,b.z),Math.min(1,k*2));camera.fov=lerp(camera.fov,46,k)}
+ else if(P==='bowler'){camBase.set(lerp(cx,0,Math.min(1,after)),.55+Math.min(5,after*3.5),cz-6.5-Math.min(16,after*14));look.lerp(_lk.copy(b),Math.min(1,k*2.5));camera.fov=lerp(camera.fov,50,k)}
+ else if(P==='chase'){_lk.set(b.x-RP.dx*9,Math.max(2.2,b.y+3),b.z-RP.dz*9);{const rx=_lk.x,rz=_lk.z-FCZ,rr=Math.hypot(rx,rz),cap=R-3;if(rr>cap){_lk.x=rx*cap/rr;_lk.z=FCZ+rz*cap/rr}}if(!RP.hasP)RP.p.copy(_lk);RP.p.lerp(_lk,k);camBase.copy(RP.p);look.lerp(_lk.copy(b),Math.min(1,k*3));camera.fov=lerp(camera.fov,48,k)}
+ else if(P==='crowd'){camBase.copy(RP.seat);look.lerp(_lk.copy(b),after<.05?1:Math.min(1,k*3));camera.fov=lerp(camera.fov,55,k)}
+ else return false;
+ return true}
 function clearReplay(){pendingReplay=false;RP=null;$('replay').classList.remove('on');$('hud').style.opacity=1}
 function endReplay(){if(state!=='replay')return;clearReplay();afterBall()}
 function pathAt(t){const P=D.path;if(!P.length)return null;let i=P.length-1;while(i>0&&P[i].t>t)i--;const a=P[i],b=P[Math.min(i+1,P.length-1)],u=b.t>a.t?clamp((t-a.t)/(b.t-a.t),0,1):0;return{x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u),z:lerp(a.z,b.z,u),ox:lerp(a.ox,b.ox,u),oz:lerp(a.oz,b.oz,u)}}
@@ -3679,6 +3707,7 @@ function updReplay(dt){
  if((!H.f.isBowler||rt<0)&&sinceRelease<.8+dt)followBowler(Math.min(.8,sinceRelease));
  if(rt<0){const p=pathAt(H.cc+rt);if(p){ball.position.set(p.x,p.y,p.z);ox=p.ox;oz=p.oz}}else{const i=poseHit(rt);if(H.bx)poseBeaten(rt);if(i>=H.ev.stop&&rt>H.tr[H.ev.stop].t+.8)return endReplay()}
  poseAt(H.cc+rt,curQ);applyRig(curQ,GX+ox,GZ+oz,0,0,H.cc+rt);
+ if(!reduced&&replayCam(rt,ox,oz,dt)){trailPush();return}
  if(!reduced&&rt<.31){
   const cx=hand*(GX+ox+.12),cz=GZ+oz-.34;
   const distance=Math.max(4.65,3.24/camera.aspect);
