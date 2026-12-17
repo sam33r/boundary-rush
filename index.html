@@ -1308,11 +1308,36 @@ function approachZ(spin,u,P){
  const dz=P?lerp(offset,footOffset(P),ease(clamp((u-.8)/.1,0,1))):offset;
  return plant-dz-(plant-offset-z0)*travel/.85
 }
+/* Every bowler has their own action, fixed by name and craft so the same bowler always looks the same: how fast
+ they stride in and pump their arms, how far they lean, how high they bound, how side-on or open-chested they load up,
+ how high the front arm reaches, how far they arch back, and how they fall away in the follow-through. Leg-spinners get
+ a bouncy, open-chested hop, off-spinners a tidy upright one, the quicks a longer, harder bound. Each difference fades
+ out before release, so the release point, the ball and the batter's cues stay exactly as they were. */
+function bowlStyle(b){if(!b)return null;if(b._bs)return b._bs;
+ let h=2166136261;for(const c of b.name||'')h=Math.imul(h^c.charCodeAt(0),16777619);
+ const r=()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);h^=h>>>16;return(h>>>0)/2147483648-1};
+ const st=(b.style||'')+' '+(b.bab||''),spin=b.kind==='spin',leg=/leg|mystery|wrist/.test(st),off=spin&&!leg,
+  fast=/fast|express/.test(st),swing=/swing/.test(st),mix=(bias,k=.5)=>clamp(bias+k*r(),-1,1);
+ return b._bs={stride:1+.13*mix(fast?.4:off?-.3:0),pump:1+.3*mix(fast?.5:off?-.4:leg?.2:0),runLean:.1*mix(fast?.6:0),rhythm:mix(fast?.3:leg?-.3:0,.7),
+  bound:1+.3*mix(fast?.5:leg?.6:off?-.6:0),open:mix(leg?.7:swing?-.7:off?-.3:0,.6),frontArm:mix(swing||fast?.5:off?-.3:0,.6),
+  arch:mix(fast?.4:off?-.4:0,.6),knee:mix(fast?.3:0,.7),load:mix(0,.8),ftLean:mix(fast?.4:0,.7),veer:mix(0,1)}}
+const _bs={};
+// rhythm: some bowlers rush the gather and hang in the load, others the reverse (same start and same release moment)
+const styleU=(u,k0,S)=>S&&u>k0&&u<1?u+.035*S.rhythm*Math.sin(Math.PI*(u-k0)/(1-k0)):u;
+function styleMod(P,u,k0,S){if(!S)return P;Object.assign(_bs,P);
+ // in from the gather, out again before release
+ const w=clamp((u-k0)/.08,0,1)*(1-ease(clamp((u-.88)/.1,0,1)));if(w<=0)return P;
+ _bs.yaw=P.yaw*(1-.42*S.open*w);_bs.lean=P.lean-.26*S.arch*w+.08*S.open*w;_bs.aF=P.aF-(S.frontArm>0?.3:.75)*S.frontArm*w;
+ _bs.hF=P.hF-.45*S.knee*w;_bs.kF=P.kF+.6*S.knee*w;_bs.hB=P.hB+.2*S.knee*w;_bs.eB=P.eB-.5*S.load*w;_bs.aB=P.aB-.3*S.load*w;
+ return _bs}
 function followBowler(t){
- const spin=B.kind==='spin',P=sampleKeys(FT[spin?'spin':'pace'],t);
+ const spin=B.kind==='spin',S=bowlStyle(B),P0=sampleKeys(FT[spin?'spin':'pace'],t);let P=P0;
+ // their own follow-through: how far they fold over and fall away (looks only: where they end up stays the same,
+ // since return catches and fielding depend on it)
+ if(S){const w=ease(clamp(t/.18,0,1))*(1-ease(clamp((t-.5)/.3,0,1)));Object.assign(_bs,P0);_bs.lean=P.lean+.16*S.ftLean*w;_bs.yaw=P.yaw*(1+.3*S.veer*w);P=_bs}
  applyBowl(bowler,P,B.arm,0);
  const step=clamp((t-.12)/.68,0,1),coast=(spin?1.02:2.05)*(2*step-step*step);
- bowler.position.z=-18.85+lerp(frontPlant(spin)-footOffset(P),coast,ease(clamp((t-.14)/.21,0,1)));
+ bowler.position.z=-18.85+lerp(frontPlant(spin)-footOffset(P0),coast,ease(clamp((t-.14)/.21,0,1)));
  bowler.position.x=bowlerX()-(spin?.32:.65)*B.arm*sideS()*ease(step)
 }
 function bowlerHand(){const u=bowler.userData;return (B.arm>0?u.HR:u.HL).localToWorld(_lk.set(0,-.057,.026))}
@@ -3721,15 +3746,15 @@ function update0(dt,rdt){
   camTo(camPos,camLook,cFov(),dt,4,5);const spin=B.kind==='spin',RUNT=spin?1.05:1.6,u=stateT>=RUNT-1e-9?1:stateT/RUNT,K=BK[spin?'spin':'pace'],k0=K[0][0];
   bowler.position.y=0;
   // airborne in the bound (pace) or the little hop (spin)
-  const b0=spin?.62:.64,b1=spin?.78:.8,lift=u>b0&&u<b1?Math.sin((u-b0)/(b1-b0)*Math.PI)*(spin?.075:.19)*(PL&&PL.key==='bouncer'?1.15:1):0;
+  const BS=bowlStyle(B),b0=spin?.62:.64,b1=spin?.78:.8,lift=u>b0&&u<b1?Math.sin((u-b0)/(b1-b0)*Math.PI)*(spin?.075:.19)*(PL&&PL.key==='bouncer'?1.15:1)*BS.bound:0;
   if(u<k0){
    bowler.position.z=approachZ(spin,u);
    // Match the final running stride to the gathering knee on either side.
-   const phase=(u-k0)*RUNT*(spin?10:14+3*u)+2.15;
-   bowler.rotation.y=0;runAnim(bowler,phase*B.arm,spin?.55:.6+.25*u);
+   const phase=(u-k0)*RUNT*(spin?10:14+3*u)*BS.stride+2.15;
+   bowler.rotation.y=0;runAnim(bowler,phase*B.arm,Math.min(.95,(spin?.55:.6+.25*u)*BS.pump));bowler.userData.spine.rotation.x+=BS.runLean;
    if(u>k0-.068)gather(bowler,K,B.arm,ease((u-k0+.068)/.068))
   }
-  else{const P=tellMod(sampleKeys(K,u),u,PL&&!PL.loose?PL.key:null);applyBowl(bowler,P,B.arm,lift);
+  else{const P=tellMod(styleMod(sampleKeys(K,styleU(u,k0,BS)),u,k0,BS),u,PL&&!PL.loose?PL.key:null);applyBowl(bowler,P,B.arm,lift);
    bowler.position.z=approachZ(spin,u,P)
   }
   showRead(u);
