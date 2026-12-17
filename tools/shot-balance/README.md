@@ -15,10 +15,13 @@ npm install
 node measure.js                 # 150 balls per stroke per delivery, Medium, ~45 ms timing spread (about 7 min on 4 cores)
 node measure.js --sigma 0.07    # a less precise player
 node measure.js --n 40 --only lofted --patch "SHOTS.slog.pw=1"   # quick what-if on the game's tables
+node measure.js --lines 1       # bouncers only, at the ribs, on middle, on off stump and outside off
 ```
 
 Options: `--n` balls per cell, `--sigma` timing error spread in seconds, `--diff` difficulty (0 Beginner to 4 Pro),
-`--only` a regex over stroke names, `--patch` game code to run before playing, `--html` another build, `--out` JSON.
+`--only` a regex over stroke names, `--patch` game code to run before playing, `--html` another build, `--out` JSON,
+`--lines` bouncers at four fixed lines instead of the 14 deliveries (the right answer to a short ball should depend on
+its line: the hook at the body, the cuts and upper cut outside off).
 
 ## What it plays
 

@@ -18,15 +18,18 @@ function createSim(htmlPath, { diff = 2, conditions = 'mixed', patch = '' } = {}
      leg:Object.assign({},BOWLERS[2],{bab:null,acc:.75,sk:.75,habit:null,hb:null,side:'over',figs:{b:0,r:0,w:0}}),
      off:Object.assign({},BOWLERS[3],{bab:null,acc:.75,sk:.75,habit:null,hb:null,side:'over',figs:{b:0,r:0,w:0}})};
     // capture what the scorer records, and skip the cosmetic hold after each ball
-    const fin=finish;globalThis.__last=null;finish=o=>{if(!globalThis.__last)globalThis.__last={o:Object.assign({},o),q:H?H.q:shot&&shot.missed?'miss':null,ev:H&&H.ev?H.ev.kind:null,drop:!!(H&&H.ev&&H.ev.drop),key:shot&&shot.key,dkey:D&&D.key,loose:D&&D.loose,len:shot&&shot.len,padded:!!(D&&D.padded)};return fin(o)};
+    const fin=finish;globalThis.__last=null;finish=o=>{if(!globalThis.__last)globalThis.__last={o:Object.assign({},o),q:H?H.q:shot&&shot.missed?'miss':null,ev:H&&H.ev?H.ev.kind:null,drop:!!(H&&H.ev&&H.ev.drop),key:shot&&shot.key,dkey:D&&D.key,loose:D&&D.loose,len:shot&&shot.len,relx:shot&&shot.relx,padded:!!(D&&D.padded)};return fin(o)};
     // visual-only per-frame work that has no effect on outcomes
     updMini=()=>{};updHelper=()=>{};
+    // optional fixed line (metres from middle stump at the stumps, + = off side), so one line can be measured at a time
+    globalThis.__line=null;const pd=planDelivery;planDelivery=()=>{const P=pd();if(__line!=null&&!P.wide&&!P.loose){P.xtR=__line;P.xt=__line*hand}return P};
   })()`);
   const cond = conditions;
 
-  // one ball: bowler 'pace' | 'leg' | 'off', delivery key, stroke input {th (rad, + = off side), loft, block, pow}, timing error (s)
-  function ball(bowler, dkey, input, err) {
-    G(`(()=>{ends.bat=0;ends.bowl=1;NXT=null;lineup[0].out=null;nextIn=2;nextBall();state='between';stateT=5;
+  // one ball: bowler 'pace' | 'leg' | 'off', delivery key, stroke input {th (rad, + = off side), loft, block, pow}, timing error (s),
+  // and optionally a fixed line at the stumps (metres from middle stump, + = off side; the batter's body is about 0.3 m to leg)
+  function ball(bowler, dkey, input, err, line = null) {
+    G(`(()=>{globalThis.__line=${line == null ? 'null' : +line};ends.bat=0;ends.bowl=1;NXT=null;lineup[0].out=null;nextIn=2;nextBall();state='between';stateT=5;
       if(BAT!==lineup[0].p||hand!==1)throw new Error('wrong batter');
       const b=__bowlers['${bowler}'];b.types=['${dkey}'];B=b;B.conf=0;B.lastR=null;B.hat=0;
       ${cond === 'mixed' ? 'rollConditions();' : `setConditions(${JSON.stringify(cond[0])},${JSON.stringify(cond[1])});`}
@@ -48,7 +51,7 @@ function createSim(htmlPath, { diff = 2, conditions = 'mixed', patch = '' } = {}
     if (!L) return { stuck: true };
     return {
       r: L.o.r || 0, w: !!L.o.w, wide: !!L.o.wide, how: L.o.big, sub: L.o.sub,
-      key: L.key, q: L.q, ev: L.ev, drop: L.drop, dkey: L.dkey, loose: L.loose, len: L.len,
+      key: L.key, q: L.q, ev: L.ev, drop: L.drop, dkey: L.dkey, loose: L.loose, len: L.len, relx: L.relx,
     };
   }
   return { ball, G };

@@ -7,7 +7,7 @@
 // or a block. The game turns the same input into different shots by length (a leg-side swing is a pull to a short
 // ball and a flick to a full one), so "one stroke on every ball" means the same input every ball.
 //
-// Usage: node measure.js [--n 150] [--only <stroke regex>] [--patch '<game code to run first>'] [--sigma 0.045] [--diff 2] [--out results.json] [--html ../../index.html]
+// Usage: node measure.js [--lines 1] [--n 150] [--only <stroke regex>] [--patch '<game code to run first>'] [--sigma 0.045] [--diff 2] [--out results.json] [--html ../../index.html]
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -46,6 +46,9 @@ const DELIVS = [
   ['leg', 'legbreak', 2 / 5 * 0.25], ['leg', 'googly', 1 / 5 * 0.25], ['leg', 'flipper', 1 / 5 * 0.25], ['leg', 'flightleg', 1 / 5 * 0.25],
   ['off', 'offbreak', 2 / 5 * 0.25], ['off', 'armball', 1 / 5 * 0.25], ['off', 'carrom', 1 / 5 * 0.25], ['off', 'flightoff', 1 / 5 * 0.25],
 ];
+// --lines: bouncers only, one line at a time, to check that the right answer to a short ball depends on its line
+const LINES = [['bouncer at the ribs', -0.2], ['bouncer on middle', 0], ['bouncer on off stump', 0.12], ['bouncer outside off', 0.32]];
+if (args.lines) DELIVS.splice(0, DELIVS.length, ...LINES.map(([n, x]) => ['pace', 'bouncer', 1 / LINES.length, x, n]));
 const WICKET = 6; // runs a wicket is worth when comparing strategies (a short T20 innings)
 
 function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
@@ -57,11 +60,11 @@ if (process.env.BR_WORKER) {
   process.on('message', (cells) => {
     const out = [];
     for (const [si, di] of cells) {
-      const [, input] = STROKES[si], [bowler, dkey] = DELIVS[di];
+      const [, input] = STROKES[si], [bowler, dkey, , line] = DELIVS[di];
       const t = { si, di, n: 0, r: 0, w: 0, b4: 0, b6: 0, dot: 0, how: {}, keys: {} };
       for (let k = 0; k < N; k++) {
         const e = Math.max(-0.25, Math.min(0.25, gauss() * SIGMA));
-        const res = sim.ball(bowler, dkey, input, e);
+        const res = sim.ball(bowler, dkey, input, e, line);
         if (res.stuck || res.wide) { k--; continue; } // wides are not a batting outcome
         t.n++; t.r += res.r; if (res.w) { t.w++; const h = (res.how || '').replace(/!$/, ''); t.how[h] = (t.how[h] || 0) + 1; }
         if (res.r === 4) t.b4++; if (res.r === 6) t.b6++; if (!res.r && !res.w) t.dot++;
@@ -96,12 +99,13 @@ if (process.env.BR_WORKER) {
     if (!ran.has(si)) return null;
     const agg = { rpb: 0, out: 0, bnd: 0, six: 0, dot: 0, val: 0 };
     const byD = {};
-    DELIVS.forEach(([b, dk, wt], di) => { const p = per(T[si + ':' + di]); byD[dk] = p; for (const k in agg) agg[k] += wt * p[k]; });
+    DELIVS.forEach(([b, dk, wt, , nm], di) => { const p = per(T[si + ':' + di]); byD[nm || dk] = p; for (const k in agg) agg[k] += wt * p[k]; });
     return { name, ...agg, byD };
   }).filter(Boolean);
   // best response: for each delivery, the stroke with the highest value (runs minus WICKET per dismissal)
   const mix = { rpb: 0, out: 0, bnd: 0, val: 0, pick: {} };
-  DELIVS.forEach(([b, dk, wt], di) => {
+  DELIVS.forEach(([b, dk0, wt, , nm], di) => {
+    const dk = nm || dk0;
     let best = null; STROKES.forEach((s, si) => { if (!ran.has(si)) return; const p = per(T[si + ':' + di]); if (!best || p.val > best.p.val) best = { si, p }; });
     mix.pick[dk] = STROKES[best.si][0]; for (const k of ['rpb', 'out', 'bnd', 'val']) mix[k] += wt * best.p[k];
   });
@@ -111,10 +115,10 @@ if (process.env.BR_WORKER) {
   for (const s of summary.slice().sort((a, b) => b.val - a.val)) console.log(s.name.padEnd(26) + '  ' + s.rpb.toFixed(2).padStart(8) + '  ' + pct(s.bnd).padStart(8) + '  ' + pct(s.out).padStart(8) + '  ' + s.val.toFixed(2).padStart(6));
   console.log('Best stroke per delivery'.padEnd(26) + '  ' + mix.rpb.toFixed(2).padStart(8) + '  ' + pct(mix.bnd).padStart(8) + '  ' + pct(mix.out).padStart(8) + '  ' + mix.val.toFixed(2).padStart(6));
   console.log(`\nvalue = runs per ball minus ${WICKET} runs per dismissal\n\nRuns per ball by delivery (out % in brackets):`);
-  const dks = DELIVS.map((d) => d[1]);
-  console.log(''.padEnd(22) + dks.map((d) => d.slice(0, 9).padStart(11)).join(''));
+  const dks = DELIVS.map((d) => d[4] || d[1]);
+  console.log(''.padEnd(22) + dks.map((d) => (d.startsWith('bouncer ') ? d.slice(8) : d).slice(0, 10).padStart(11)).join(''));
   for (const s of summary) console.log(s.name.slice(0, 21).padEnd(22) + dks.map((d) => `${s.byD[d].rpb.toFixed(2)}(${Math.round(100 * s.byD[d].out)})`.padStart(11)).join(''));
   console.log('\nBest stroke per delivery: ' + dks.map((d) => `${d}: ${mix.pick[d]}`).join(', '));
-  if (OUT) fs.writeFileSync(OUT, JSON.stringify({ n: N, sigma: SIGMA, diff: DIFF, summary, mix, cells: results.map((t) => Object.assign({ stroke: STROKES[t.si][0], delivery: DELIVS[t.di][1] }, t)) }, null, 1));
+  if (OUT) fs.writeFileSync(OUT, JSON.stringify({ n: N, sigma: SIGMA, diff: DIFF, summary, mix, cells: results.map((t) => Object.assign({ stroke: STROKES[t.si][0], delivery: DELIVS[t.di][4] || DELIVS[t.di][1] }, t)) }, null, 1));
 })();
 function DIFFS_NAME(d) { return ['Beginner', 'Easy', 'Medium', 'Hard', 'Pro'][d] || 'level ' + d; }

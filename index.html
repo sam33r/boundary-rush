@@ -910,10 +910,12 @@ const SHOTS={
  slog:{n:'Slog over midwicket',arch:'drive',cz:-.78,pw:.95,loft:1,el:[.55,.66],len:{full:1.05,good:.8,short:.5},line:[-.3,.45]},
  lpoint:{n:'Slash over point',arch:'cut',cz:-.6,pw:.95,loft:1,el:[.5,.62],len:{full:.8,good:.95,short:1},line:[.35,1.1]},
  pull:{n:'Pull',arch:'pull',cz:-.75,pw:1,el:[-.04,.04],len:{full:.5,good:.8,short:1.1}},
- hook:{n:'Hook',arch:'pull',cz:-.75,pw:1.05,loft:1,el:[.4,.55],len:{full:.4,good:.6,short:1.1}},
+ // The hook is the answer to a bouncer at the body (middle stump and in towards the ribs). From wide of the body it is
+ // dragged across the line: it loses power, and in resolve() it can loop up in front of square (see hookLoop)
+ hook:{n:'Hook',arch:'pull',cz:-.75,pw:1.05,loft:1,el:[.4,.55],len:{full:.4,good:.6,short:1.1},line:[-.6,.34]},
  cut:{n:'Cut',arch:'cut',cz:-.6,pw:.95,el:[-.08,0],len:{full:.6,good:.9,short:1.1},line:[.42,1.1]},
  upper:{n:'Upper cut',arch:'cut',cz:-.6,pw:.9,loft:1,el:[.45,.6],len:{full:.4,good:.7,short:1.1},line:[.35,1.1]},
- latecut:{n:'Late cut',arch:'cut',cz:-.2,pw:.6,el:[-.08,0],len:{full:.7,good:1,short:1.05},line:[.35,1.1]},
+ latecut:{n:'Late cut',arch:'cut',cz:-.2,pw:.75,el:[-.08,0],len:{full:.7,good:1,short:1.05},line:[.35,1.1]},
  bpunch:{n:'Back-foot punch',arch:'back',cz:-.32,pw:.85,el:[-.08,0],len:{full:.65,good:1,short:1.05},line:[-.1,.7]},
  flick:{n:'Flick off the pads',arch:'flick',cz:-.72,pw:.9,el:[-.08,0],len:{full:1.05,good:1,short:.7},line:[-.35,.3]},
  glance:{n:'Leg glance',arch:'flick',cz:-.45,pw:.55,el:[-.08,0],len:{full:1,good:1,short:.8},line:[-.4,.25]},
@@ -2378,6 +2380,11 @@ function resolve(err,tNow){
   // lofted hits carry a spread: some clear the rope, some die in the deep where a fielder can run under them
   // exit speed = the bat's own speed plus the ball's pace rebounding off it, so a drive off a 140 km/h quick flies
   const vin=D.vel.length();sp=abPow(S,shot.key)*(S.loft?(22+9.5*shot.pow+.1*vin)*(mid?rnd(.88,1.06):1):(21+12*shot.pow+.3*vin))*k*S.pw}
+ // hookLoop: hooking a bouncer from wide of the body (off stump and outside) means reaching across the line, and the
+ // ball often comes off the top half of the bat and loops up in front of square on the leg side, a catch for midwicket
+ // or mid-on. The further outside the body, the likelier; a perfectly timed hook halves the risk
+ if(shot.key==='hook'&&(q==='mid'||q==='mistime')){const pl=clamp((shot.relx-.34)*3,0,.6)*(ql==='perfect'?.5:1);
+  if(Math.random()<pl){th=-rnd(.35,1)*hand;el=rnd(.8,1.1);sp=rnd(16,22);later(.15,()=>fbS('Hooked from wide of the body: it loops up'))}}
  {const L=GZ+mvT.z-D.pzb;if(D.b===0&&L>-.05&&L<1.15&&q!=='edge'){sp*=.6;if(el>.25)el*=.6}}
  const v=V(Math.sin(th)*Math.cos(el)*sp,Math.sin(el)*sp,-Math.cos(th)*Math.cos(el)*sp),dir=V(v.x,0,v.z).normalize();
  batStrike(ql==='perfect'?1:q==='edge'?.35:q==='block'?.3:q==='mistime'?.45:.7,q);buzz(ql==='perfect'?35:15);
