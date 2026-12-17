@@ -3890,10 +3890,69 @@ function update0(dt,rdt){
 
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const rdt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;frameNow=performance.now();
+ if(LAB){LAB.frame(rdt);renderer.render(scene,camera);return}
  if(!paused){if(slow>0){slow-=rdt;ts=.25}else ts+=(1-ts)*Math.min(1,rdt*5);
   const dt=rdt*ts;clock+=dt;update(dt,rdt);camApply(rdt)}
  crowdAmbience();renderer.render(scene,camera)}
 
+/* ---------- shot lab ----------
+ Open the game with ?shotlab to play any stroke on its own in slow motion, frame by frame, from several cameras. It runs the
+ same prepare-and-commit path as a real ball (prepClip, then the tap ~60 ms before contact), so what it shows is what the
+ game shows. The frame number and time from contact let a bad moment be named exactly. */
+let LAB=null;
+function shotLab(){
+ const CASES={fdef:[.3,.35,0],bdef:[.3,.9,0],sdrive:[.3,.35,0],cdrive:[.5,.4,45],odrive:[.2,.4,-30],sqdrive:[.55,.45,70],lstraight:[.3,.45,0],
+  lcover:[.5,.45,45],lon:[.2,.45,-35],slog:[.2,.6,-90],lpoint:[.8,1,95],pull:[.3,1.1,-80],hook:[.25,1.45,-100],cut:[.8,.85,80],upper:[.8,1.3,110],
+  ramp:[.35,1.25,165],latecut:[.8,.8,130],bpunch:[.35,.95,0],flick:[.15,.5,-60],glance:[.1,.5,-150],sweep:[.3,.45,-80],slogsweep:[.3,.5,-75],scoop:[.3,.4,170]};
+ const TAP={early:-.11,ontime:-.06,late:-.02},T0=-.45,T1=1.1,F=60;
+ const CAMS={side:[[3.6,1.15,-.9],[.1,.95,-.35],34],leg:[[-3.6,1.15,-.6],[0,.95,-.35],34],bowler:[[.2,1.9,-12],[0,1,-.2],13],
+  keeper:[[.35,1.45,4],[0,.95,-.3],38],high:[[2.6,3.6,-2.6],[.1,.8,-.3],40]};
+ ['menu','end','intro','pause','obrk','toss','hud'].forEach(i=>{const e=$(i);if(e)e.hidden=true});
+ document.querySelectorAll('.ov').forEach(o=>o.hidden=true);
+ const st=document.createElement('style');st.textContent=`#lab{position:fixed;left:0;right:0;bottom:0;z-index:99;background:rgba(10,8,30,.82);color:#fff;font:15px system-ui,sans-serif;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+#lab .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#lab button,#lab select{font:inherit;color:#fff;background:#2b2560;border:1px solid #5a52a8;border-radius:8px;padding:8px 10px;min-height:40px}
+#lab button.on{background:#ffd23f;color:#111;border-color:#ffd23f}#lab select{flex:1;min-width:0}#labT{position:fixed;left:10px;top:10px;z-index:99;color:#fff;font:600 18px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
+#labT small{display:block;font-weight:400;font-size:14px;opacity:.85}`;document.head.appendChild(st);
+ const ui=document.createElement('div');ui.id='lab';
+ ui.innerHTML=`<div class="r"><select id="labS">${Object.keys(SHOTS).map(k=>`<option value="${k}">${SHOTS[k].n}</option>`).join('')}</select>
+  <select id="labTap" style="flex:0 0 auto"><option value="early">Early tap</option><option value="ontime" selected>On-time tap</option><option value="late">Late tap</option></select></div>
+ <div class="r"><button id="labPrev" aria-label="Back one frame">◀ 1</button><button id="labPlay">Pause</button><button id="labNext" aria-label="Forward one frame">1 ▶</button>
+  <button data-sp="1">1×</button><button data-sp=".25" class="on">¼×</button><button data-sp=".1">⅒×</button></div>
+ <div class="r">${Object.keys(CAMS).map((c,i)=>`<button data-cam="${c}"${i?'':' class="on"'}>${c[0].toUpperCase()+c.slice(1)}</button>`).join('')}</div>`;
+ document.body.appendChild(ui);const lt=document.createElement('div');lt.id='labT';document.body.appendChild(lt);
+ LAB={t:T0,sp:.25,run:true,cam:'side',key:'cdrive',tap:'ontime',wait:0};
+ const build=()=>{const k=LAB.key,S=SHOTS[k],[cx,cy,deg]=CASES[k]||[.3,.5,0],c=[cx,cy,S.cz],th=deg*Math.PI/180;
+  hand=1;mirror.scale.x=1;clips=[{t0:-5,base:Float32Array.from(POSE.stance),keys:[]}];clock=T0-.15;
+  const plan=stroke(k,c,th,1);prepClip(plan,S,0);
+  const ts=TAP[LAB.tap];clock=ts;const pl=stroke(k,c,th,1);
+  if(S.def)clip(swingKeys(pl,ts,0,S),ts);
+  else{const body=mkClip(swingKeys(pl,ts,0,S,true),ts,plainAt(ts,new Float32Array(NP)));clip(swingKeys(pl,ts,0,S,false,body),ts,body)}
+  LAB.c=c;LAB.th=th;LAB.ts=ts;LAB.loft=!!S.loft};
+ const frameOf=t=>Math.round((t-T0)*F);
+ const sel=(q,a,v)=>ui.querySelectorAll(q).forEach(b=>b.classList.toggle('on',b.dataset[a]===v));
+ $('labS').value=LAB.key;
+ $('labS').onchange=e=>{LAB.key=e.target.value;build();LAB.t=T0};
+ $('labTap').onchange=e=>{LAB.tap=e.target.value;build();LAB.t=T0};
+ $('labPlay').onclick=()=>{LAB.run=!LAB.run;$('labPlay').textContent=LAB.run?'Pause':'Play';if(LAB.run&&LAB.t>=T1)LAB.t=T0};
+ const step=n=>{LAB.run=false;$('labPlay').textContent='Play';LAB.t=clamp((frameOf(LAB.t)+n)/F+T0,T0,T1)};
+ $('labPrev').onclick=()=>step(-1);$('labNext').onclick=()=>step(1);
+ ui.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{LAB.sp=+b.dataset.sp;sel('[data-sp]','sp',b.dataset.sp)});
+ ui.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{LAB.cam=b.dataset.cam;sel('[data-cam]','cam',LAB.cam)});
+ addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);else if(e.key==='ArrowRight')step(1);else if(e.key===' '){e.preventDefault();$('labPlay').click()}});
+ LAB.build=build;build();
+ LAB.frame=rdt=>{
+  if(LAB.run){if(LAB.t>=T1){LAB.wait+=rdt;if(LAB.wait>.8){LAB.wait=0;LAB.t=T0}}else LAB.t=Math.min(T1,LAB.t+rdt*LAB.sp)}
+  const t=LAB.t;poseAt(t,curQ);applyRig(curQ,GX,GZ,0,0,t);
+  // the ball comes in at about 30 m/s and leaves along the line of the shot
+  const c=LAB.c;if(t<0)ball.position.set(GX+c[0],c[1],GZ+c[2]+30*t);
+  else{const d=V(Math.sin(LAB.th),LAB.loft?.35:.04,-Math.cos(LAB.th)).normalize();ball.position.set(GX+c[0],c[1],GZ+c[2]).addScaledVector(d,28*t)}
+  ball.visible=true;
+  const [p,l,fv]=CAMS[LAB.cam];const tall=camera.aspect<.8;camera.position.set(GX+p[0],p[1],GZ+p[2]);camera.lookAt(GX+l[0],l[1]-(tall?.35:0),GZ+l[2]);
+  // on a phone held upright, aim a little low so the batter sits above the controls
+  camera.fov=fv*(tall?1.7:1);camera.updateProjectionMatrix();
+  const n=frameOf(t),ms=Math.round(Math.abs(t)*1000),tap=Math.abs(t-LAB.ts)<.5/F?' · tap':'';
+  lt.innerHTML=`${SHOTS[LAB.key].n} · frame ${n}<small>${ms===0?'contact':ms+' ms '+(t<0?'before':'after')+' contact'}${tap}</small>`};
+}
 /* ---------- league ---------- */
 /* Boundary Premier League: 8 franchises with home grounds, a single round robin and IPL playoffs.
  A league match is an ordinary full match (FM) with league squads, venue conditions, season form as the resting point of
@@ -4530,6 +4589,7 @@ $('scBack').addEventListener('click',()=>{$('scen').hidden=true;$('menu').hidden
 $('share').addEventListener('click',()=>{const won=runs>=target,txt=`🏏 Boundary Rush · ${GM?GM.name:''}${GM&&GM.daily?' '+GM.id:''}\n${won?'Won':'Lost'}: ${runs}/${wkts} chasing ${target} off ${maxB}\n${ballLog.join(' ')}`;
  if(navigator.share)navigator.share({text:txt}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>{$('share').textContent='Copied to clipboard'},()=>{})});
 $('toMenu').addEventListener('click',menu);
+if(/shotlab/.test(location.search+location.hash))shotLab();
 requestAnimationFrame(frame);
 }
 }
