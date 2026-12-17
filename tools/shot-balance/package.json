@@ -1,0 +1,7 @@
+{
+  "name": "boundary-rush-shot-balance",
+  "private": true,
+  "description": "Headless harness that plays Boundary Rush's own batting code many times to measure shot balance",
+  "scripts": { "measure": "node measure.js" },
+  "dependencies": { "three": "0.128.0" }
+}

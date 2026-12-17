@@ -905,7 +905,9 @@ const SHOTS={
  lstraight:{n:'Lofted straight drive',arch:'drive',cz:-.78,pw:1.05,loft:1,el:[.56,.66],len:{full:1.15,good:.85,short:.45},line:[-.1,.55]},
  lcover:{n:'Inside-out over cover',arch:'drive',cz:-.78,pw:1,loft:1,el:[.55,.65],len:{full:1.1,good:.82,short:.45},line:[.1,.9]},
  lon:{n:'Lofted on drive',arch:'drive',cz:-.78,pw:1.05,loft:1,el:[.56,.66],len:{full:1.15,good:.85,short:.45},line:[-.3,.4]},
- slog:{n:'Slog over midwicket',arch:'drive',cz:-.78,pw:1.1,loft:1,el:[.55,.66],len:{full:1.05,good:.95,short:.6},line:[-.3,.55]},
+ // The slog and slog sweep go square, where the rope is ~10 m closer than straight, so they carry less power than the
+ // lofted drives and only suit the ball in the slot: a good length or anything wide of off is a heave across the line
+ slog:{n:'Slog over midwicket',arch:'drive',cz:-.78,pw:.95,loft:1,el:[.55,.66],len:{full:1.05,good:.8,short:.5},line:[-.3,.45]},
  lpoint:{n:'Slash over point',arch:'cut',cz:-.6,pw:.95,loft:1,el:[.5,.62],len:{full:.8,good:.95,short:1},line:[.35,1.1]},
  pull:{n:'Pull',arch:'pull',cz:-.75,pw:1,el:[-.04,.04],len:{full:.5,good:.8,short:1.1}},
  hook:{n:'Hook',arch:'pull',cz:-.75,pw:1.05,loft:1,el:[.4,.55],len:{full:.4,good:.6,short:1.1}},
@@ -916,7 +918,7 @@ const SHOTS={
  flick:{n:'Flick off the pads',arch:'flick',cz:-.72,pw:.9,el:[-.08,0],len:{full:1.05,good:1,short:.7},line:[-.35,.3]},
  glance:{n:'Leg glance',arch:'flick',cz:-.45,pw:.55,el:[-.08,0],len:{full:1,good:1,short:.8},line:[-.4,.25]},
  sweep:{n:'Sweep',arch:'sweep',cz:-1,pw:.8,el:[-.08,0],spin:1,len:{full:1.1,good:1,short:.5}},
- slogsweep:{n:'Slog sweep',arch:'sweep',cz:-1,pw:1.05,loft:1,el:[.45,.6],spin:1,len:{full:1.1,good:.95,short:.45}},
+ slogsweep:{n:'Slog sweep',arch:'sweep',cz:-1,pw:.95,loft:1,el:[.45,.6],spin:1,len:{full:1.05,good:.85,short:.45}},
  scoop:{n:'Scoop over fine leg',arch:'scoop',cz:-1,pw:.75,loft:1,el:[.6,.8],len:{full:1.05,good:.85,short:.45}}};
 const CY={drive:[.06,.8],pull:[.75,1.75],cut:[.5,1.5],back:[.3,1.15],flick:[.06,.75],sweep:[.08,.55],scoop:[.08,.55]};
 
