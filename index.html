@@ -1606,6 +1606,9 @@ const to=(p,dur,t0)=>clip([{t:(t0??clock)+dur,p}],t0);
 // STEP_IN: how far across the front foot comes towards the line of the ball on a forward stroke; PAD_W: half the width
 // of a pad plus the ball's radius, for the pad-hit check in stepDelivery
 let STEP_IN=.15,PAD_W=.15;
+// Shots that roll the wrists: the face meets the ball flat, then the forearms turn the bat over on its own long axis so
+// the face ends looking at the ground (radians, Sameer's note on the pull). The bat's angle to the arms doesn't change.
+const WROLL={pull:1.4,hook:.6,cut:1,latecut:.8,sweep:1.2,flick:.7,glance:.5};
 function stroke(key,c,th,power=1){
  const S=SHOTS[key],a=S.arch,loft=!!S.loft,back=a==='back'||a==='pull'||a==='cut';
  const x=Math.sin(th),z=-Math.cos(th),line=clamp(c[0]-.32,-.42,.55);
@@ -1766,7 +1769,7 @@ function stroke(key,c,th,power=1){
   impact[28]=.19;
   for(const k of after)k.p[28]=roll*clamp(k.dt/.14,0,1)
  }
- return {ready,wind,impact,after,finish,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0}
+ return {ready,wind,impact,after,finish,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0,roll:WROLL[key]||0}
 }
 function gatherStroke(plan,amount){
  const {wind,impact}=plan,Q=lerpPose(new Float32Array(NP),wind,impact,amount);
@@ -1833,7 +1836,7 @@ function swingKeys(plan,start,tc,S,plain,bodyClip){
  // on the measured clock: top of the backlift ~0.19 s before contact whenever the tap came, blended in from wherever the
  // bat already is
  if(!S.def&&!plain){const tf=keys[keys.length-1].t,body=bodyClip||{t0:start,base:P,keys:keys.slice()},tw=tc-downT(S),
-  arc=swingPath(body,tw,tc,tf,wind,impact,finish,plan.tgt,{from:{t:start,P:poseAt(start,new Float32Array(NP))}});
+  arc=swingPath(body,tw,tc,tf,wind,impact,finish,plan.tgt,{from:{t:start,P:poseAt(start,new Float32Array(NP))},roll:plan.roll});
   keys.length=0;keys.push(...arc)}
  // Release tension in the shoulders while watching the shot, then lower the
  // blade outside the pads. A held duplicate pose used to freeze the entire body.
@@ -1923,7 +1926,10 @@ function swingPath(body,tw,tc,tf,W,C,F,T,o){o=o||{};
   /* After contact the wrists stay firm: the bat keeps the angle it had to the arms when it met the ball, and it is the
    arms and the turning body that carry it on and soak up the swing (Sameer's notes; a wrist roll-over is rare). */
   if(t>tc){_r.setFromUnitVectors(fC,foreArm(P,_o,_p));
-   setV(P,18,_o.copy(dC).applyQuaternion(_r).normalize().toArray());setV(P,21,_n.copy(nC).applyQuaternion(_r).toArray());return P}
+   _o.copy(dC).applyQuaternion(_r).normalize();_n.copy(nC).applyQuaternion(_r);
+   // a rolling shot turns the face over on the bat's own axis in the first ~0.18 s after contact (closing it)
+   if(o.roll)_n.applyAxisAngle(_o,-o.roll*smooth(clamp((t-tc)/.18,0,1)));
+   setV(P,18,_o.toArray());setV(P,21,_n.toArray());return P}
   _q.setFromAxisAngle(N,ba);_p.copy(dC).applyQuaternion(_q);_o.copy(_p).addScaledVector(N,bh).normalize();setV(P,18,_o.toArray());
   // the face turns with the bat as one piece, with no roll of the wrists or forearms: it looks at the ground at the top
   // of the backlift, comes square into the ball and stays on the line of the swing into the finish
