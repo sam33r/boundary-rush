@@ -37,7 +37,7 @@ if (process.env.BR_WORKER) {
       const b=__bowlers['${bowler}'];b.types=['${dkey}'];B=b;B.conf=0;B.lastR=null;B.hat=0;rollConditions();
       setField(chooseField(),true);for(const f of fielders)if(!f.isBowler)f.obj.position.copy(f.home);
       wkts=0;dots=0;fire=0;streak=0;freeHit=false;nextFree=false;balls=6;
-      const st=striker();st.b=12;st.conf=0;st.c0=0;mvT.x=mv.x=0;mvT.z=mv.z=0;globalThis.__last=null;globalThis.__ts=null;})()`);
+      const st=striker();st.b=12;st.conf=0;st.c0=0;mvT.x=mv.x=0;mvT.z=mv.z=0;globalThis.__last=null;globalThis.__ts=null;globalThis.__pad=0;})()`);
   }
   // a human bowler: aims the delivery's own default mark (or the stumps), taps the meter in the green about 60% of the time
   function aiBall(bowler, dkey) {
@@ -49,7 +49,7 @@ if (process.env.BR_WORKER) {
       balls=${AT};state='runup';stateT=0;PL=planBowl();AI=null})()`);
     step(2400);
     const L = G('__last');
-    return L && { r: L.o.r || 0, w: !!L.o.w, wide: !!L.o.wide, nb: !!L.o.nb, how: (L.o.big || '') + ((L.o.big === 'OUT!' || L.o.big === 'BOWLED!') ? ' ' + (L.o.sub || '').split(' · ')[0] : ''), q: L.q, sm: G('shot&&shot.miss||""'), st: G('__st'), al: G('AI&&AI.al'), leave: G('!!(AI&&AI.leave)'), loft: G('!!(AI&&AI.loft)'), block: G('!!(AI&&AI.block)'), k: G('AI&&AI.k') };
+    return L && { r: L.o.r || 0, w: !!L.o.w, wide: !!L.o.wide, nb: !!L.o.nb, how: (L.o.big || '') + ((L.o.big === 'OUT!' || L.o.big === 'BOWLED!') ? ' ' + (L.o.sub || '').split(' · ')[0] : ''), q: L.q, sm: G('shot&&shot.miss||""'), pad: G('__pad'), pr: (L.o.big || '') + ' ' + (L.o.sub || ''), pk: G('shot&&shot.key||"no shot"'), st: G('__st'), al: G('AI&&AI.al'), leave: G('!!(AI&&AI.leave)'), loft: G('!!(AI&&AI.loft)'), block: G('!!(AI&&AI.block)'), k: G('AI&&AI.k') };
   }
   function humanBall(bowler, dkey) {
     G('BOWL=false');
@@ -64,22 +64,23 @@ if (process.env.BR_WORKER) {
         if(__ts!=null&&clock+${DT}>=__ts){const s=Object.assign({},__s);s.clockT=__ts;play(s)}}})()`);
     });
     const L = G('__last');
-    return L && { r: L.o.r || 0, w: !!L.o.w, wide: !!L.o.wide, how: (L.o.big || '') + ((L.o.big === 'OUT!' || L.o.big === 'BOWLED!') ? ' ' + (L.o.sub || '').split(' · ')[0] : ''), q: L.q, sm: G('shot&&shot.miss||""'), st: G('__st'), al: G(`(()=>{const L=GZ+mvT.z-D.pzb;return D.pzb>GZ+mvT.z-.05?'fulltoss':L<1.15?'yorker':lenCat()})()`) };
+    return L && { r: L.o.r || 0, w: !!L.o.w, wide: !!L.o.wide, how: (L.o.big || '') + ((L.o.big === 'OUT!' || L.o.big === 'BOWLED!') ? ' ' + (L.o.sub || '').split(' · ')[0] : ''), q: L.q, sm: G('shot&&shot.miss||""'), pad: G('__pad'), pr: (L.o.big || '') + ' ' + (L.o.sub || ''), pk: G('shot&&shot.key||"no shot"'), st: G('__st'), al: G(`(()=>{const L=GZ+mvT.z-D.pzb;return D.pzb>GZ+mvT.z-.05?'fulltoss':L<1.15?'yorker':lenCat()})()`) };
   }
+  G(`(()=>{const ph=padHit;padHit=()=>{globalThis.__pad=1;return ph()}})()`);
   G(`(()=>{const rl=release;release=p0=>{const r=rl(p0);try{const q=predictAt(0);globalThis.__st=Math.abs(q.x)<.16&&q.y<.78}catch(e){globalThis.__st=null}return r}})()`);
   G(`globalThis.__hs=${humanStroke.toString().replace(/\bD\b/g, String(D))};globalThis.__humanStroke=__hs`);
   process.on('message', (cells) => {
     const out = [];
     for (const [side, di] of cells) {
       const [bowler, dkey] = DELIVS[di];
-      const t = { side, di, ck: {}, mr: {}, q: {}, stumps: 0, stMiss: 0, n: 0, r: 0, w: 0, wide: 0, how: {}, al: {}, alW: {}, alB: {}, leave: 0, block: 0, b4: 0, dot: 0 };
+      const t = { side, di, prs: {}, pad: 0, ck: {}, mr: {}, q: {}, stumps: 0, stMiss: 0, n: 0, r: 0, w: 0, wide: 0, how: {}, al: {}, alW: {}, alB: {}, leave: 0, block: 0, b4: 0, dot: 0 };
       for (let k = 0; k < N; k++) {
         if (side === 'human') G(`globalThis.__err=${Math.max(-0.25, Math.min(0.25, gauss() * SIGMA))}`);
         const res = side === 'ai' ? aiBall(bowler, dkey) : humanBall(bowler, dkey);
         if (!res) { k--; continue; }
         if (res.wide) { t.wide++; k--; continue; }
         t.n++; t.r += res.r; if (res.r >= 4) t.b4++; if (!res.r && !res.w) t.dot++;
-        if (res.leave) t.leave++; const qq = res.q || 'none'; t.q[qq] = (t.q[qq] || 0) + 1; if (qq === 'miss') { const m = res.sm || 'timing'; t.mr[m] = (t.mr[m] || 0) + 1; } if (res.st) { t.stumps++; if (qq === 'miss' || qq === 'none') t.stMiss++; } if (res.block) t.block++;
+        if (res.leave) t.leave++; if (res.pad) { t.pad++; const kk = res.pr.replace(/!/g, '') + ' [' + res.pk + ']'; t.prs[kk] = (t.prs[kk] || 0) + 1; } const qq = res.q || 'none'; t.q[qq] = (t.q[qq] || 0) + 1; if (qq === 'miss') { const m = res.sm || 'timing'; t.mr[m] = (t.mr[m] || 0) + 1; } if (res.st) { t.stumps++; if (qq === 'miss' || qq === 'none') t.stMiss++; } if (res.block) t.block++;
         const al = res.al || '?'; t.al[al] = (t.al[al] || 0) + 1;
         if (res.w && /CAUGHT/.test(res.how)) { const kk = `${res.q}/${res.loft === undefined ? '?' : res.loft ? 'lofted' : 'ground'}`; t.ck[kk] = (t.ck[kk] || 0) + 1; }
         if (res.w) { t.w++; const h = res.how.replace(/!/g, '').trim(); t.how[h] = (t.how[h] || 0) + 1; t.alW[al] = (t.alW[al] || 0) + 1; if (/BOWLED/.test(h)) t.alB[al] = (t.alB[al] || 0) + 1; }
@@ -101,20 +102,21 @@ if (process.env.BR_WORKER) {
   console.log(`Bowled check · diff ${DIFF} · ${N} balls per delivery · line ${LINE} · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   for (const side of ['human', 'ai']) {
     const rows = res.filter((t) => t.side === side); if (!rows.length) continue;
-    const agg = { ck: {}, mr: {}, q: {}, stumps: 0, stMiss: 0, n: 0, r: 0, w: 0, b: 0, b4: 0, dot: 0, how: {}, al: {}, alW: {}, alB: {} };
+    const agg = { prs: {}, pad: 0, ck: {}, mr: {}, q: {}, stumps: 0, stMiss: 0, n: 0, r: 0, w: 0, b: 0, b4: 0, dot: 0, how: {}, al: {}, alW: {}, alB: {} };
     console.log(`\n${side === 'human' ? 'You batting (computer bowls)' : 'Computer batting (you bowl)'}\n${'delivery'.padEnd(11)} runs/b  out/b  bowled/b  bowled% of outs  4s+6s  dots  ${side === 'ai' ? 'left blk' : ''}`);
     for (const t of rows.sort((a, b) => a.di - b.di)) {
       const wt = DELIVS[t.di][2], bw = Object.entries(t.how).filter(([h]) => /BOWLED/.test(h)).reduce((s, [, c]) => s + c, 0);
       for (const k of ['r', 'w', 'b4', 'dot']) agg[k] += wt * t[k] / t.n; agg.b += wt * bw / t.n; agg.n += wt;
       for (const [h, c] of Object.entries(t.how)) agg.how[h] = (agg.how[h] || 0) + wt * c / t.n;
-      agg.stumps += wt * t.stumps / t.n; agg.stMiss += wt * t.stMiss / t.n; for (const [h, c] of Object.entries(t.ck)) agg.ck[h] = (agg.ck[h] || 0) + wt * c / t.n; for (const [h, c] of Object.entries(t.mr)) agg.mr[h] = (agg.mr[h] || 0) + wt * c / t.n; for (const [h, c] of Object.entries(t.q)) agg.q[h] = (agg.q[h] || 0) + wt * c / t.n;
+      agg.stumps += wt * t.stumps / t.n; agg.pad += wt * t.pad / t.n; for (const [h, c] of Object.entries(t.prs)) agg.prs[h] = (agg.prs[h] || 0) + wt * c / t.n; agg.stMiss += wt * t.stMiss / t.n; for (const [h, c] of Object.entries(t.ck)) agg.ck[h] = (agg.ck[h] || 0) + wt * c / t.n; for (const [h, c] of Object.entries(t.mr)) agg.mr[h] = (agg.mr[h] || 0) + wt * c / t.n; for (const [h, c] of Object.entries(t.q)) agg.q[h] = (agg.q[h] || 0) + wt * c / t.n;
       for (const o of ['al', 'alW', 'alB']) for (const [h, c] of Object.entries(t[o])) agg[o][h] = (agg[o][h] || 0) + wt * c / t.n;
       console.log(`${DELIVS[t.di][1].padEnd(11)} ${(t.r / t.n).toFixed(2).padStart(6)} ${(100 * t.w / t.n).toFixed(1).padStart(5)}% ${(100 * bw / t.n).toFixed(1).padStart(7)}% ${(t.w ? 100 * bw / t.w : 0).toFixed(0).padStart(10)}%     ${(100 * t.b4 / t.n).toFixed(0).padStart(4)}% ${(100 * t.dot / t.n).toFixed(0).padStart(4)}%  ${side === 'ai' ? (100 * t.leave / t.n).toFixed(0) + '% ' + (100 * t.block / t.n).toFixed(0) + '%' : ''}`);
     }
     console.log(`${'ALL'.padEnd(11)} ${agg.r.toFixed(2).padStart(6)} ${(100 * agg.w).toFixed(1).padStart(5)}% ${(100 * agg.b).toFixed(1).padStart(7)}% ${(100 * agg.b / agg.w).toFixed(0).padStart(10)}%     ${(100 * agg.b4).toFixed(0).padStart(4)}% ${(100 * agg.dot).toFixed(0).padStart(4)}%   (1 out per ${(1 / agg.w).toFixed(0)} balls, bowled 1 per ${(1 / agg.b).toFixed(0)})`);
     console.log('how out (% of outs): ' + Object.entries(agg.how).sort((a, b) => b[1] - a[1]).map(([h, c]) => `${h} ${(100 * c / agg.w).toFixed(0)}%`).join(', '));
-    console.log(`contact: ${Object.entries(agg.q).sort((a, b) => b[1] - a[1]).map(([h, c]) => `${h} ${(100 * c).toFixed(1)}%`).join(', ')} · heading for the stumps ${(100 * agg.stumps).toFixed(0)}% of balls, missed ${(100 * agg.stMiss / agg.stumps).toFixed(0)}% of those · misses by reason: ${Object.entries(agg.mr).map(([h, c]) => `${h} ${(100 * c).toFixed(1)}%`).join(', ')}`);
+    console.log(`contact: ${Object.entries(agg.q).sort((a, b) => b[1] - a[1]).map(([h, c]) => `${h} ${(100 * c).toFixed(1)}%`).join(', ')} · pad hits ${(100 * agg.pad).toFixed(1)}% of balls · heading for the stumps ${(100 * agg.stumps).toFixed(0)}% of balls, missed ${(100 * agg.stMiss / agg.stumps).toFixed(0)}% of those · misses by reason: ${Object.entries(agg.mr).map(([h, c]) => `${h} ${(100 * c).toFixed(1)}%`).join(', ')}`);
     console.log('caught by contact (% of balls): ' + Object.entries(agg.ck).sort((a, b) => b[1] - a[1]).map(([h, c]) => `${h} ${(100 * c).toFixed(1)}%`).join(', '));
+    console.log('pad hits (% of balls): ' + Object.entries(agg.prs).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([h, c]) => `${h} ${(100 * c).toFixed(2)}%`).join(', '));
     console.log('by arrival (share of balls · out/b · bowled/b): ' + Object.entries(agg.al).sort((a, b) => b[1] - a[1]).map(([h, c]) => `${h} ${(100 * c).toFixed(0)}% · ${(100 * (agg.alW[h] || 0) / c).toFixed(1)}% · ${(100 * (agg.alB[h] || 0) / c).toFixed(1)}%`).join(' | '));
   }
 })();
