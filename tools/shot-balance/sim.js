@@ -8,7 +8,7 @@ const DT = 1 / 60;
 const PACE = ['pace', 'outswing', 'inswing', 'bouncer', 'yorker', 'slower'];
 const SPIN = ['legbreak', 'flightleg', 'googly', 'flipper', 'offbreak', 'flightoff', 'armball', 'carrom'];
 
-function createSim(htmlPath, { diff = 2, conditions = 'mixed', patch = '' } = {}) {
+function createSim(htmlPath, { diff = 2, conditions = 'mixed', patch = '', batter = '' } = {}) {
   const G = loadGame(htmlPath);
   if (patch) G(patch); // optional what-if change to the game's tables, for experiments
   G(`cfg.mode='nets';cfg.diff=${diff};cfg.run='auto';cfg.replays=false;cfg.ctl='sling';cfg.tmo='normal';cfg.opener=0;cfg.sound=false;startGame();`);
@@ -24,6 +24,10 @@ function createSim(htmlPath, { diff = 2, conditions = 'mixed', patch = '' } = {}
     // optional fixed line (metres from middle stump at the stumps, + = off side), so one line can be measured at a time
     globalThis.__line=null;const pd=planDelivery;planDelivery=()=>{const P=pd();if(__line!=null&&!P.wide&&!P.loose){P.xtR=__line;P.xt=__line*hand}return P};
   })()`);
+  // optional batter type from the game's squad archetypes (anc, hit, str, acc, fin, wk, wkh, ar, tail): its ratings and its
+  // strong and weak shots, but still no signature ability, so the shot tables are what is measured
+  if (batter) G(`(()=>{const t=BT[${JSON.stringify(batter)}];if(!t)throw new Error('no batter type ${batter}');
+    Object.assign(lineup[0].p,{win:t.win,pow:t.pow,spd:t.spd,spec:t.spec.slice(),weak:t.weak.slice()})})()`);
   const cond = conditions;
 
   // one ball: bowler 'pace' | 'leg' | 'off', delivery key, stroke input {th (rad, + = off side), loft, block, pow}, timing error (s),

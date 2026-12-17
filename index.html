@@ -584,7 +584,7 @@ body,.ov{font-family:Barlow,Arial,sans-serif}
   <div class="help">
     <p><b>Slingshot batting</b> (the default): drag away from where you want to hit. Pull down to hit straight, pull right to hit to the left. The arrow shows your shot, pulling further adds power, and past the gold mark it's lofted. Let go as the ball reaches the dashed circle.</p>
     <p><b>Swipe batting</b> (switch it in Batting above): swipe in the direction you want to hit as the ball arrives. A long swipe lofts it.</p>
-    <p>In both modes a tap defends. Drive the full ones, pull and cut the short ones.</p>
+    <p>In both modes a tap defends. Drive the full ones, pull and cut the short ones. To ramp a short one, aim back over the keeper, just on the off side, and loft it. Every batter has strong and weak shots, listed with their ability: strong ones come off the bat better, weak ones are a gamble.</p>
     <p><b>Run</b> appears after you hit it into the field. It tells you whether the run is safe, risky or dangerous. Tap it again during a run to turn for another.</p>
     <p><b>Slider</b> at the bottom moves you across the crease, and Charge sends you down the pitch. If you miss a spinner after charging, you're stumped. Pads in front of the stumps risk LBW.</p>
     <p><b>Reading the bowler.</b> Variations give themselves away: the slower ball comes with a dragged arm, the bouncer with a higher leap, the yorker with a long low stride, the googly from over the top. Watch the seam too, and learn each bowler's habit, shown between overs. On Beginner and Easy the variation is named as he lets go.</p>
@@ -592,7 +592,7 @@ body,.ov{font-family:Barlow,Arial,sans-serif}
     <p><b>Bowl mode.</b> Defend a total. Pick a delivery, tap the pitch where it should land, press Bowl and tap as the needle crosses the green. Miss the green and it strays; tap in the red ends and you overstep for a no-ball, and so does never tapping at all. Change bowler at the start of an over and the field any time. Space bowls and releases.</p>
     <p><b>Their captain scouts you.</b> When you bat, the other captain watches where each batter scores. Keep hitting the same area and he moves a fielder there between overs, on the rope if you've been finding boundaries and on the ring if it's ones and twos. The end-of-over card says who moved and why, and the field map shows it. Mix up your shots and he loses the scent. He doesn't scout on Beginner or in the nets.</p>
     <p><b>Super over.</b> A tied match goes to a super over: one over, two wickets, and you chase what they made.</p>
-    <p id="keysP">Keys: arrows and W A S D hit, space defends, Z X C V move, R runs, P pauses.</p>
+    <p id="keysP">Keys: arrows and W A S D hit, E ramps, space defends, Z X C V move, R runs, P pauses.</p>
   </div>
 </div></div>
 <div class="ov mid" id="intro" hidden><div class="box">
@@ -772,17 +772,17 @@ function dailySpec(){const id=dayStr(),r=seeded('br-'+id),balls=r()<.5?12:18,nee
 const scStars=()=>SCN.reduce((a,c)=>a+(store.sc[c.id]||0),0);
 
 const BATTERS=[
- {name:'Dev Rana',cat:'bat',vp:1.05,vs:1,role:'Right-hand anchor',hand:1,win:1.3,pow:.9,spd:7.1,spec:['sdrive','cdrive','odrive','bpunch','fdef','bdef'],helmet:0x0f1d52,tm:.9,pw:.55},
- {name:'Kai Brooks',cat:'bat',vp:1.05,vs:0.92,role:'Right-hand power hitter',hand:1,win:.85,pow:1.15,spd:6.9,spec:['lstraight','lon','slog','slogsweep','pull','hook'],helmet:0x15151a,tm:.45,pw:.95},
- {name:'Ayaan Sethi',cat:'bat',vp:0.98,vs:1.12,role:'Left-hand stroke-maker',hand:-1,win:1.05,pow:1,spd:7.5,spec:['cut','latecut','flick','glance','sweep','scoop','cdrive','lcover'],helmet:0x6b1020,tm:.7,pw:.72},
- {name:'Leo Okafor',cat:'ar',kind:'pace',style:'right-arm medium-fast',arm:1,acc:.74,sk:.72,m:.95,types:['pace','pace','outswing','slower','yorker','bouncer'],hb:'slow',vp:1,vs:1,role:'Right-hand all-rounder',hand:1,win:1,pow:1,spd:7.3,spec:['pull','sdrive','lon'],helmet:0x1a5e2a},
- {name:'Marco Silva',cat:'bat',kind:'spin',style:'part-time off-spin',arm:1,acc:.57,sk:.6,m:1,types:['offbreak','offbreak','flightoff'],vp:0.97,vs:1.03,role:'Left-hand hitter',hand:-1,win:.9,pow:1.1,spd:7,spec:['slog','lcover','slogsweep'],helmet:0x333340},
- {name:'Ravi Iyer',cat:'bat',kind:'spin',style:'part-time leg-spin',arm:1,acc:.56,sk:.6,m:1,types:['legbreak','legbreak','flightleg'],vp:0.98,vs:1.08,role:'Right-hand accumulator',hand:1,win:1.15,pow:.88,spd:7.6,spec:['flick','glance','cut','bpunch'],helmet:0x0f1d52},
- {name:'Sam Whitlock',cat:'ar',kind:'spin',style:'slow left-arm orthodox',arm:-1,acc:.75,sk:.72,m:1,types:['offbreak','offbreak','armball','flightoff'],hb:'arm',vp:1,vs:1,role:'Left-hand all-rounder',hand:-1,win:1,pow:.98,spd:7.1,spec:['cut','pull'],helmet:0x6b1020},
- {name:'Omar Haddad',cat:'wk',wk:.92,vp:0.97,vs:1.06,role:'Right-hand keeper-batter',hand:1,win:.95,pow:.95,spd:7.4,spec:['scoop','sweep','latecut'],helmet:0x15151a},
- {name:'Ben Carter',cat:'bowl',kind:'pace',style:'right-arm fast-medium',arm:1,acc:.77,sk:.75,m:1,types:['pace','pace','outswing','inswing','slower','yorker','bouncer'],hb:'york',vp:0.9,vs:0.88,role:'Right-hand bowler',hand:1,win:.8,pow:.9,spd:6.7,spec:[],helmet:0x0f1d52},
- {name:'Nikhil Bose',cat:'bowl',kind:'spin',style:'slow left-arm orthodox',arm:-1,acc:.77,sk:.76,m:1,types:['offbreak','offbreak','armball','flightoff'],hb:'arm',vp:0.88,vs:0.9,role:'Left-hand bowler',hand:-1,win:.75,pow:.85,spd:6.6,spec:[],helmet:0x1a5e2a},
- {name:'Josh Pike',cat:'bowl',kind:'pace',style:'right-arm fast',arm:1,acc:.7,sk:.74,m:1.05,types:['pace','pace','bouncer','bouncer','yorker','slower'],hb:'short',vp:0.85,vs:0.85,role:'Right-hand tail-ender',hand:1,win:.7,pow:.8,spd:6.4,spec:[],helmet:0x333340}];
+ {name:'Dev Rana',cat:'bat',vp:1.05,vs:1,role:'Right-hand anchor',hand:1,win:1.3,pow:.9,spd:7.1,spec:['sdrive','cdrive','odrive','bpunch','fdef','bdef'],weak:['slog','hook','ramp','slogsweep'],helmet:0x0f1d52,tm:.9,pw:.55},
+ {name:'Kai Brooks',cat:'bat',vp:1.05,vs:0.92,role:'Right-hand power hitter',hand:1,win:.85,pow:1.15,spd:6.9,spec:['lstraight','lon','slog','pull'],weak:['latecut','glance','cut'],helmet:0x15151a,tm:.45,pw:.95},
+ {name:'Ayaan Sethi',cat:'bat',vp:0.98,vs:1.12,role:'Left-hand stroke-maker',hand:-1,win:1.05,pow:1,spd:7.5,spec:['cut','latecut','flick','glance','sweep','scoop','cdrive','lcover'],weak:['hook','slog','lstraight'],helmet:0x6b1020,tm:.7,pw:.72},
+ {name:'Leo Okafor',cat:'ar',kind:'pace',style:'right-arm medium-fast',arm:1,acc:.74,sk:.72,m:.95,types:['pace','pace','outswing','slower','yorker','bouncer'],hb:'slow',vp:1,vs:1,role:'Right-hand all-rounder',hand:1,win:1,pow:1,spd:7.3,spec:['pull','sdrive','lon'],weak:['sweep','slogsweep','scoop'],helmet:0x1a5e2a},
+ {name:'Marco Silva',cat:'bat',kind:'spin',style:'part-time off-spin',arm:1,acc:.57,sk:.6,m:1,types:['offbreak','offbreak','flightoff'],vp:0.97,vs:1.03,role:'Left-hand hitter',hand:-1,win:.9,pow:1.1,spd:7,spec:['slog','lcover','slogsweep'],weak:['cut','latecut','ramp'],helmet:0x333340},
+ {name:'Ravi Iyer',cat:'bat',kind:'spin',style:'part-time leg-spin',arm:1,acc:.56,sk:.6,m:1,types:['legbreak','legbreak','flightleg'],vp:0.98,vs:1.08,role:'Right-hand accumulator',hand:1,win:1.15,pow:.88,spd:7.6,spec:['flick','glance','cut','bpunch'],weak:['hook','slog','ramp'],helmet:0x0f1d52},
+ {name:'Sam Whitlock',cat:'ar',kind:'spin',style:'slow left-arm orthodox',arm:-1,acc:.75,sk:.72,m:1,types:['offbreak','offbreak','armball','flightoff'],hb:'arm',vp:1,vs:1,role:'Left-hand all-rounder',hand:-1,win:1,pow:.98,spd:7.1,spec:['cut','pull'],weak:['slogsweep','scoop','hook'],helmet:0x6b1020},
+ {name:'Omar Haddad',cat:'wk',wk:.92,vp:0.97,vs:1.06,role:'Right-hand keeper-batter',hand:1,win:.95,pow:.95,spd:7.4,spec:['ramp','scoop','sweep','latecut'],weak:['hook','lstraight'],helmet:0x15151a},
+ {name:'Ben Carter',cat:'bowl',kind:'pace',style:'right-arm fast-medium',arm:1,acc:.77,sk:.75,m:1,types:['pace','pace','outswing','inswing','slower','yorker','bouncer'],hb:'york',vp:0.9,vs:0.88,role:'Right-hand bowler',hand:1,win:.8,pow:.9,spd:6.7,spec:[],weak:['hook','ramp','scoop'],helmet:0x0f1d52},
+ {name:'Nikhil Bose',cat:'bowl',kind:'spin',style:'slow left-arm orthodox',arm:-1,acc:.77,sk:.76,m:1,types:['offbreak','offbreak','armball','flightoff'],hb:'arm',vp:0.88,vs:0.9,role:'Left-hand bowler',hand:-1,win:.75,pow:.85,spd:6.6,spec:[],weak:['hook','cut','ramp'],helmet:0x1a5e2a},
+ {name:'Josh Pike',cat:'bowl',kind:'pace',style:'right-arm fast',arm:1,acc:.7,sk:.74,m:1.05,types:['pace','pace','bouncer','bouncer','yorker','slower'],hb:'short',vp:0.85,vs:0.85,role:'Right-hand tail-ender',hand:1,win:.7,pow:.8,spd:6.4,spec:[],weak:['hook','cut','ramp'],helmet:0x333340}];
 const BDESC=['Their batters are tentative: they misread variations, mistime plenty and rarely punish a loose ball.','Batters who pick the obvious variations and put away the very loose ones. A forgiving start.','A real T20 batting side. Hit your lengths, use your variations and set your field.','Good players: they read more of your variations and put away anything loose.','Top-order quality. Every half-volley goes, so bowl to your field and keep them guessing.'];
 // fd scales fielders' ground reach and sprint speed. It was cut by 10% at every level when stops started being judged at
 // the best point of the ball's path (iteration 1): at fd 1 the ground reach outran the game's own sprint model in over a
@@ -818,35 +818,35 @@ const LOOK={'Dev Rana':{h:'side',hc:'#1b120d',f:'stubble'},'Kai Brooks':{h:'buzz
 const TEAMS=['Monsoon Strikers','Harbour Hawks','Desert Kings','Coastal Cyclones','Valley Vipers','Midnight Comets'];
 const BOWL_SKIN=[0xc68642,0x8d5524,0x6b4423,0xe0ac69];
 const BOWLERS=[
- {name:'Ryan Mercer',cat:'bowl',bab:'express',hb:'short',role:'Right-hand tail-ender',hand:1,win:.74,pow:.92,spd:6.8,tm:.4,pw:.62,vp:.9,vs:.9,spec:[],helmet:0x0f1d52,acc:0.78,sk:0.82,style:'right-arm fast',kind:'pace',arm:1,m:1.08,types:['pace','pace','outswing','inswing','bouncer','yorker','slower']},
- {name:'Imran Qadir',cat:'bowl',bab:'swing',hb:'york',role:'Left-hand tail-ender',hand:-1,win:.7,pow:.86,spd:6.7,tm:.4,pw:.58,vp:.88,vs:.9,spec:[],helmet:0x15151a,acc:0.72,sk:0.76,style:'left-arm swing',kind:'pace',arm:-1,m:1.0,types:['outswing','inswing','inswing','pace','yorker','slower','bouncer']},
- {name:'Sid Kulkarni',cat:'bowl',bab:'mystery',hb:'goog',role:'Right-hand tail-ender',hand:1,win:.66,pow:.78,spd:6.5,tm:.35,pw:.5,vp:.85,vs:.9,spec:[],helmet:0x6b1020,acc:0.68,sk:0.82,style:'leg-spin',kind:'spin',arm:1,m:1,types:['legbreak','legbreak','googly','flipper','flightleg']},
- {name:'Tom Ashby',cat:'bowl',bab:'miser',hb:'arm',role:'Right-hand lower order',hand:1,win:.8,pow:.84,spd:6.9,tm:.45,pw:.6,vp:.92,vs:.95,spec:['sdrive','fdef'],helmet:0x1a5e2a,acc:0.82,sk:0.7,style:'off-spin',kind:'spin',arm:1,m:1,types:['offbreak','offbreak','armball','carrom','flightoff']}];
+ {name:'Ryan Mercer',cat:'bowl',bab:'express',hb:'short',role:'Right-hand tail-ender',hand:1,win:.74,pow:.92,spd:6.8,tm:.4,pw:.62,vp:.9,vs:.9,spec:[],weak:['hook','ramp','scoop'],helmet:0x0f1d52,acc:0.78,sk:0.82,style:'right-arm fast',kind:'pace',arm:1,m:1.08,types:['pace','pace','outswing','inswing','bouncer','yorker','slower']},
+ {name:'Imran Qadir',cat:'bowl',bab:'swing',hb:'york',role:'Left-hand tail-ender',hand:-1,win:.7,pow:.86,spd:6.7,tm:.4,pw:.58,vp:.88,vs:.9,spec:[],weak:['hook','cut','ramp'],helmet:0x15151a,acc:0.72,sk:0.76,style:'left-arm swing',kind:'pace',arm:-1,m:1.0,types:['outswing','inswing','inswing','pace','yorker','slower','bouncer']},
+ {name:'Sid Kulkarni',cat:'bowl',bab:'mystery',hb:'goog',role:'Right-hand tail-ender',hand:1,win:.66,pow:.78,spd:6.5,tm:.35,pw:.5,vp:.85,vs:.9,spec:[],weak:['hook','pull','ramp'],helmet:0x6b1020,acc:0.68,sk:0.82,style:'leg-spin',kind:'spin',arm:1,m:1,types:['legbreak','legbreak','googly','flipper','flightleg']},
+ {name:'Tom Ashby',cat:'bowl',bab:'miser',hb:'arm',role:'Right-hand lower order',hand:1,win:.8,pow:.84,spd:6.9,tm:.45,pw:.6,vp:.92,vs:.95,spec:['sdrive','fdef'],weak:['hook','ramp'],helmet:0x1a5e2a,acc:0.82,sk:0.7,style:'off-spin',kind:'spin',arm:1,m:1,types:['offbreak','offbreak','armball','carrom','flightoff']}];
 BATTERS.forEach((b,i)=>{const a=ABIL[b.name];b.ab=a[0];b.abN=a[1];b.abD=a[2];b.look=LOOK[b.name]});BOWLERS.forEach((b,i)=>{b.look=LOOK[b.name];b.skin=BOWL_SKIN[i%4]});
 // ---- one cricketer = one object: batting, bowling (if he bowls), keeping. Your squad of 16 is the 15 familiar names
 // plus a second keeper; `cat` is the selection category (bat, wk, ar, bowl); bowling abilities sit on `bab`
 const BAB={express:['Express pace','Bowls 6% quicker than anyone else.'],swing:['Late swing','Swings the ball 35% more.'],
  mystery:['Mystery spin','His pitching spot never shows early.','Batters read his variations less often.'],miser:['Miser','Bowls half as many loose balls.','A 30% wider green on your release meter.']};
-const FINN={name:'Finn Doyle',cat:'wk',wk:.72,vp:1.02,vs:.95,role:'Right-hand keeper-batter',hand:1,win:.9,pow:1.08,spd:7.2,spec:['slog','lon','pull','scoop'],helmet:0x333340,tm:.55,pw:.85,
+const FINN={name:'Finn Doyle',cat:'wk',wk:.72,vp:1.02,vs:.95,role:'Right-hand keeper-batter',hand:1,win:.9,pow:1.08,spd:7.2,spec:['slog','lon','pull','scoop'],weak:['cut','latecut','glance'],helmet:0x333340,tm:.55,pw:.85,
  ab:'slog',abN:'Slogger',abD:'Slightly mistimed lofts still carry.',look:{h:'spiky',hc:'#3b2416',f:'stubble'},skin:0xd5a07a};
-const JONAH={name:'Jonah Reid',cat:'bat',vp:1.04,vs:.94,role:'Right-hand opener',hand:1,win:1.1,pow:.97,spd:7.3,spec:['cdrive','sdrive','pull','cut'],helmet:0x0f1d52,tm:.75,pw:.68,
+const JONAH={name:'Jonah Reid',cat:'bat',vp:1.04,vs:.94,role:'Right-hand opener',hand:1,win:1.1,pow:.97,spd:7.3,spec:['cdrive','sdrive','pull','cut'],weak:['slogsweep','scoop','ramp'],helmet:0x0f1d52,tm:.75,pw:.68,
  ab:'pacehit',abN:'Pace hitter',abD:'10% more power against the quicks.',look:{h:'short',hc:'#6b4a2a',f:'none'},skin:0xe8b48a};
 const SQUAD=[...BATTERS,...BOWLERS,FINN,JONAH];
-function prepPlayer(b){if(b.skin==null)b.skin=SKINS[(Math.max(0,BATTERS.indexOf(b))*5+1)%SKINS.length];if(b.wk==null)b.wk=b.cat==='wk'?.85:.3;if(b.ab===undefined){b.ab=null;const tl=b.cat==='bowl'||/tail|lower|bowler/.test(b.role||'');b.abN=tl?'Tail-ender':'Orthodox';b.abD=tl?'No special batting skill.':'Plays it straight: no special batting skill.'}
+function prepPlayer(b){if(!b.weak)b.weak=[];if(!b.spec)b.spec=[];if(b.skin==null)b.skin=SKINS[(Math.max(0,BATTERS.indexOf(b))*5+1)%SKINS.length];if(b.wk==null)b.wk=b.cat==='wk'?.85:.3;if(b.ab===undefined){b.ab=null;const tl=b.cat==='bowl'||/tail|lower|bowler/.test(b.role||'');b.abN=tl?'Tail-ender':'Orthodox';b.abD=tl?'No special batting skill.':'Plays it straight: no special batting skill.'}
  if(b.kind){const a=BAB[b.bab];b.babN=a?a[0]:b.acc<.62?'Part-timer':'Stock bowler';b.babD=a?a[1]:b.acc<.62?'Occasional bowler: handy, but expensive.':'Relies on line and length.';b.babDB=a&&a[2]||b.babD}
  b.batR=Math.round(clamp(20+45*clamp((b.win-.6)/.8,0,1)+40*clamp((b.pow-.75)/.45,0,1)+8*clamp((b.spd-6.3)/1.4,0,1)+(b.ab?7:0),5,99));
  b.bowlR=b.kind?Math.round(clamp(15+40*clamp((b.acc-.5)/.33,0,1)+30*clamp((b.sk-.55)/.3,0,1)+(b.kind==='pace'?12*clamp((b.m-.9)/.2,0,1):8)+(b.bab?8:0)+1.2*new Set(b.types).size,5,99)):0;return b}
 const ALLP=SQUAD;
 const ABD={};Object.values(ABIL).forEach(a=>{if(!ABD[a[0]])ABD[a[0]]=[a[1],a[2]]});
-const BT={anc:{win:1.18,pow:.9,tm:.85,pw:.55,spd:7.2,spec:['sdrive','cdrive','odrive','fdef','bdef','bpunch'],ab:['rock','gaps'],r:'anchor'},
- hit:{win:.86,pow:1.15,tm:.45,pw:.95,spd:6.9,spec:['lstraight','lon','slog','slogsweep','pull','hook'],ab:['big','sixes','slog'],r:'power hitter'},
- str:{win:1.05,pow:1,tm:.7,pw:.72,spd:7.4,spec:['cut','latecut','flick','glance','cdrive','lcover'],ab:['wristy','gaps'],r:'stroke-maker'},
- acc:{win:1.12,pow:.9,tm:.75,pw:.6,spd:7.6,spec:['flick','glance','cut','bpunch'],ab:['gaps','hustle'],r:'accumulator'},
- fin:{win:.95,pow:1.08,tm:.6,pw:.85,spd:7.3,spec:['slog','lon','scoop','pull'],ab:['big','slog','sixes'],r:'finisher'},
- wk:{win:.97,pow:.95,tm:.65,pw:.7,spd:7.3,spec:['sweep','scoop','latecut'],ab:['spin','hustle'],r:'keeper-batter',wk:.9},
- wkh:{win:.9,pow:1.06,tm:.55,pw:.85,spd:7.2,spec:['slog','lon','pull'],ab:['big','slog'],r:'keeper-batter',wk:.74},
- ar:{win:1,pow:1,tm:.6,pw:.75,spd:7.2,spec:['pull','sdrive','lon'],ab:['pacehit','hustle'],r:'all-rounder'},
- tail:{win:.72,pow:.86,tm:.4,pw:.58,spd:6.7,spec:[],ab:['last','charmed'],r:'tail-ender'}};
+const BT={anc:{win:1.18,pow:.9,tm:.85,pw:.55,spd:7.2,spec:['sdrive','cdrive','odrive','fdef','bdef','bpunch'],weak:['slog','hook','ramp','slogsweep'],ab:['rock','gaps'],r:'anchor'},
+ hit:{win:.86,pow:1.15,tm:.45,pw:.95,spd:6.9,spec:['lstraight','lon','slog','lcover','pull','hook'],weak:['latecut','glance','cut'],ab:['big','sixes','slog'],r:'power hitter'},
+ str:{win:1.05,pow:1,tm:.7,pw:.72,spd:7.4,spec:['cut','latecut','flick','glance','cdrive','lcover'],weak:['hook','slog'],ab:['wristy','gaps'],r:'stroke-maker'},
+ acc:{win:1.12,pow:.9,tm:.75,pw:.6,spd:7.6,spec:['flick','glance','cut','bpunch'],weak:['hook','slog','lstraight'],ab:['gaps','hustle'],r:'accumulator'},
+ fin:{win:.95,pow:1.08,tm:.6,pw:.85,spd:7.3,spec:['slog','lon','scoop','pull'],weak:['cut','latecut','glance'],ab:['big','slog','sixes'],r:'finisher'},
+ wk:{win:.97,pow:.95,tm:.65,pw:.7,spd:7.3,spec:['sweep','ramp','scoop','latecut'],weak:['hook','lstraight'],ab:['spin','hustle'],r:'keeper-batter',wk:.9},
+ wkh:{win:.9,pow:1.06,tm:.55,pw:.85,spd:7.2,spec:['slog','lon','pull'],weak:['cut','latecut','sweep'],ab:['big','slog'],r:'keeper-batter',wk:.74},
+ ar:{win:1,pow:1,tm:.6,pw:.75,spd:7.2,spec:['pull','sdrive','lon'],weak:['sweep','scoop'],ab:['pacehit','hustle'],r:'all-rounder'},
+ tail:{win:.72,pow:.86,tm:.4,pw:.58,spd:6.7,spec:[],weak:['hook','cut','ramp','scoop'],ab:['last','charmed'],r:'tail-ender'}};
 const BWT={RF:{kind:'pace',arm:1,m:1.06,acc:.72,sk:.78,st:'right-arm fast',types:['pace','pace','bouncer','yorker','slower','outswing'],hb:'short',bab:'express'},
  RFM:{kind:'pace',arm:1,m:1,acc:.77,sk:.75,st:'right-arm fast-medium',types:['pace','pace','outswing','inswing','slower','yorker','bouncer'],hb:'york'},
  RMF:{kind:'pace',arm:1,m:.94,acc:.76,sk:.7,st:'right-arm medium-fast',types:['pace','pace','outswing','slower','yorker'],hb:'slow'},
@@ -873,7 +873,7 @@ const OPP={};
 function oppSquad(team){return genSquad(team,OPP_DEF[team])}
 function genSquad(team,T){if(OPP[team])return OPP[team];const r=seeded2('squad-'+team),j=(v,a)=>v*(1+(r()*2-1)*a),hairs=['short','side','buzz','curly','long','spiky','bald'],fac=['none','stubble','beard','tache','goatee'],hcs=['#1a110c','#120c08','#2a1a10','#3b2416','#5a3a20','#6b4a2a','#8a6a3a','#0d0907'];
  OPP[team]=T.p.map(([name,cat,h,bt,bw],i)=>{const t=BT[bt],p={name,cat,opp:team,hand:h==='L'?-1:1,win:j(t.win*T.s,.06),pow:j(t.pow,.05),tm:clamp(j(t.tm,.12),.3,.95),pw:clamp(j(t.pw,.1),.4,1),spd:j(t.spd,.03),vp:+(.92+r()*.16).toFixed(2),vs:+(.92+r()*.16).toFixed(2),
-   spec:t.spec.slice(0,3+(r()*3|0)),helmet:0x2a1d48,role:`${h==='L'?'Left':'Right'}-hand ${t.r}`,look:{h:pick2(r,hairs),hc:pick2(r,hcs),f:pick2(r,fac)},skin:SKINS[r()*SKINS.length|0]};
+   spec:t.spec.slice(0,3+(r()*3|0)),weak:t.weak.slice(),helmet:0x2a1d48,role:`${h==='L'?'Left':'Right'}-hand ${t.r}`,look:{h:pick2(r,hairs),hc:pick2(r,hcs),f:pick2(r,fac)},skin:SKINS[r()*SKINS.length|0]};
   if(t.wk)p.wk=t.wk;if(r()<(bt==='tail'?.3:.5)){p.ab=pick2(r,t.ab);p.abN=ABD[p.ab][0];p.abD=ABD[p.ab][1]}
   if(bw){const b=BWT[bw];Object.assign(p,{kind:b.kind,arm:b.arm,m:b.m||1,acc:clamp(j(b.acc*(T.s*.5+.5),.04),.5,.9),sk:clamp(j(b.sk,.04),.55,.88),style:b.st,types:b.types.slice()});if(b.hb&&r()<.8)p.hb=b.hb;if(b.bab&&r()<.38)p.bab=b.bab;if(p.hb)p.habit=HABITS[p.hb]}
   return prepPlayer(p)});return OPP[team]}
@@ -917,7 +917,10 @@ const SHOTS={
  // dragged across the line: it loses power, and in resolve() it can loop up in front of square (see hookLoop)
  hook:{n:'Hook',arch:'pull',cz:-.75,pw:1.05,loft:1,el:[.4,.55],len:{full:.4,good:.6,short:1.1},line:[-.6,.34]},
  cut:{n:'Cut',arch:'cut',cz:-.6,pw:.95,el:[-.08,0],len:{full:.6,good:.9,short:1.1},line:[.42,1.1]},
- upper:{n:'Upper cut',arch:'cut',cz:-.6,pw:.9,loft:1,el:[.45,.6],len:{full:.4,good:.7,short:1.1},line:[.35,1.1]},
+ upper:{n:'Upper cut',arch:'cut',cz:-.6,pw:.9,loft:1,el:[.45,.6],len:{full:.4,good:.7,short:1.1},line:[.5,1.15]},
+ // The ramp: get under a short ball on the stumps or just outside off and help it over the keeper with an open face. It
+ // feeds on the bowler's pace, so it pays against the quicks, but a top edge or a glove loops up for the keeper
+ ramp:{n:'Ramp over the keeper',arch:'cut',cz:-.3,pw:1,loft:1,ramp:1,cy:[.7,1.9],el:[.42,.58],len:{full:.4,good:.75,short:1.1},line:[0,.5]},
  latecut:{n:'Late cut',arch:'cut',cz:-.2,pw:.75,el:[-.08,0],len:{full:.7,good:1,short:1.05},line:[.35,1.1]},
  bpunch:{n:'Back-foot punch',arch:'back',cz:-.32,pw:.85,el:[-.08,0],len:{full:.65,good:1,short:1.05},line:[-.1,.7]},
  flick:{n:'Flick off the pads',arch:'flick',cz:-.72,pw:.9,el:[-.08,0],len:{full:1.05,good:1,short:.7},line:[-.35,.3]},
@@ -925,6 +928,10 @@ const SHOTS={
  sweep:{n:'Sweep',arch:'sweep',cz:-1,pw:.8,el:[-.08,0],spin:1,len:{full:1.1,good:1,short:.5}},
  slogsweep:{n:'Slog sweep',arch:'sweep',cz:-1,pw:.95,loft:1,el:[.45,.6],spin:1,len:{full:1.05,good:.85,short:.45}},
  scoop:{n:'Scoop over fine leg',arch:'scoop',cz:-1,pw:.75,loft:1,el:[.6,.8],len:{full:1.05,good:.85,short:.45}}};
+// short names for a batter's strong and weak shots, shown with the ability
+const SHN={fdef:'Defence',bdef:'Defence',lstraight:'Lofted straight',lcover:'Inside-out',lon:'Lofted on drive',slog:'Slog',lpoint:'Slash over point',ramp:'Ramp',flick:'Flick',glance:'Glance',scoop:'Scoop',bpunch:'Back-foot punch'};
+function shotsLine(p){const nm=k=>SHN[k]||SHOTS[k].n,u=a=>[...new Set((a||[]).filter(k=>SHOTS[k]).map(nm))],st=u(p.spec).slice(0,3),wk=u(p.weak).slice(0,3);
+ return[st.length?'Strong: '+st.join(', '):'',wk.length?'Weak: '+wk.join(', '):''].filter(Boolean).join(' · ')}
 const CY={drive:[.06,.8],pull:[.75,1.75],cut:[.5,1.5],back:[.3,1.15],flick:[.06,.75],sweep:[.08,.55],scoop:[.08,.55]};
 
 /* ---------- renderer ---------- */
@@ -1545,7 +1552,7 @@ const to=(p,dur,t0)=>clip([{t:(t0??clock)+dur,p}],t0);
 function stroke(key,c,th,power=1){
  const S=SHOTS[key],a=S.arch,loft=!!S.loft,back=a==='back'||a==='pull'||a==='cut';
  const x=Math.sin(th),z=-Math.cos(th),line=clamp(c[0]-.32,-.42,.55);
- const hook=key==='hook',late=key==='latecut',glance=key==='glance',slog=key==='slog';
+ const hook=key==='hook',ramp=key==='ramp',late=key==='latecut'||ramp,glance=key==='glance',slog=key==='slog';
  const scoop=a==='scoop',low=a==='sweep'||scoop,on=a==='flick'||x<-.32;
  const effort=clamp(power,.4,1),step=clamp(.51*line-(on?.136:.01),-.305,.29);
  const plant=[step,glance?-.38:slog?-.51:a==='flick'?-.586:on?-.675:-.72-.055*effort,1.16-.35*x];
@@ -1589,7 +1596,7 @@ function stroke(key,c,th,power=1){
   wind=PZ({p:[across*.72,.92,.21],fa:-.21,pf:.06,bend:.22,bf:[across,.43,-.14],ff:[-.04,-.2,.49],fl:.047,
    h:[.47,1.42,.04],d:nrm([.37,.84,.59]),n:[.71,.02,-.65],elbow:.66});
   impact=PZ({p:[across,.9-.135*clamp(1-c[1],0,.5),.18],fa:late?-.19:.065,pf:.23,bend:.26,side:-.07-.26*clamp(1-c[1],0,.5),
-   ff:[-.07,-.2,.62],bf:[across,.43,-.14],n:[x,loft?.56:-.14,z],elbow:.66});
+   ff:[-.07,-.2,.62],bf:[across,.43,-.14],n:[x,ramp?.95:loft?.56:-.14,z],elbow:.66});
   blade=[late?.58:.39,loft?clamp((c[1]-1.21)*1.3,-.52,.38):clamp((c[1]-1.32)*1.37,-1.35,-.11),late?-.58:-.92];break
  }
  case 'sweep':
@@ -1708,7 +1715,7 @@ function prepareStroke(){
  const th=ai?hand*ai.th:aim?hand*aimAngle(down.dx,down.dy):0;
  const key=classify(th,ai?ai.loft:aim&&down.loft,ai&&ai.block,len,pf.y,rel);
  if(key===D.stanceKey)return;
- const S=SHOTS[key],pred=predictAt(Oz()+S.cz),cy=CY[S.arch];
+ const S=SHOTS[key],pred=predictAt(Oz()+S.cz),cy=(S.cy||CY[S.arch]);
  const plan=stroke(key,[clamp(pred.x*hand-Ox(),-.2,1.02),clamp(pred.y,...cy),S.cz],th);
  D.stanceKey=key;const t=pred.t;
  // Skip a late preparation key if it would compress a full step into a frame.
@@ -1775,6 +1782,7 @@ function settleKeys(P,t0){return[{t:t0+.55,p:settleFrom(P,0)},{t:t0+1.35,p:settl
 function classify(th,loft,block,len,hc,relx){
  if(block)return len==='short'?'bdef':'fdef';
  const a=th*180/Math.PI,spin=B&&B.kind==='spin';
+ if(loft&&a>150&&len!=='full')return'ramp';
  if(len==='short'){if(a<-35)return loft?'hook':'pull';if(a>115)return loft?'upper':'latecut';if(a>45)return loft?'upper':'cut';return loft?'lstraight':'bpunch'}
  if(a>120)return loft?'upper':'latecut';
  if(a<-118)return loft?'scoop':'glance';
@@ -1788,7 +1796,8 @@ function suitability(key,len,relx){
  if(lf<.8)hint=(len==='short'?'Too short':'Too full')+' for the '+S.n.toLowerCase();
  if(S.line){const[a,b]=S.line;if(relx<a){const f=Math.max(.55,1-(a-relx)*1.2);s*=f;if(f<.85&&!hint)hint='Too straight for the '+S.n.toLowerCase()}else if(relx>b){const f=Math.max(.55,1-(relx-b)*1.2);s*=f;if(f<.85&&!hint)hint='Too wide for the '+S.n.toLowerCase()}}
  if(S.spin&&B.kind!=='spin'){s*=.7;hint=hint||'Sweeping the quicks is risky'}
- if(BAT.spec.includes(key))s*=1.12;
+ // each batter's own strengths and weaknesses: a strong shot is timed and placed better, a weak one is a gamble
+ if(BAT.spec.includes(key))s*=1.12;else if((BAT.weak||[]).includes(key)){s*=.8;if(!hint)hint='A weak shot for '+BAT.name.split(' ')[0]}
  return{s:clamp(s,.4,1.25),hint}}
 
 /* ---------- ball, marker, trail ---------- */
@@ -2395,7 +2404,7 @@ function play(s){
  const _u=0,thR=s.block?0:hand*s.th;
  const relxF=pf.x*hand-(GX+mvT.x);
  const key=classify(thR,s.loft,s.block,len,pf.y,relxF),S=SHOTS[key],zc=GZ+mvT.z+S.cz,pc=predictAt(zc);
- const relx=pc.x*hand-(GX+mvT.x),cy=CY[S.arch];
+ const relx=pc.x*hand-(GX+mvT.x),cy=(S.cy||CY[S.arch]);
  const cx=clamp(relx,-.2,1.02),cyy=clamp(pc.y,cy[0],cy[1]);
  let miss='';if(pc.y>cy[1]+.3)miss='high';else if(pc.y<cy[0]-.3)miss='low';else if(relx>1.02+.16)miss='wide';else if(relx<-.2-.12)miss='cramped';
  const su=suitability(key,len,relx);
@@ -2418,6 +2427,8 @@ function resolve(err,tNow){
  const ph=!shot.miss||shot.miss==='cramped';
  if(S.def&&BAT.ab==='rock')pEdge=0;
  if(ph&&a<W.p){pMiss=Math.min(pMiss,.015);pEdge=Math.min(pEdge,.035)}else if(ph&&a<W.g){pMiss=Math.min(pMiss,.05);pEdge=Math.min(pEdge,.12)}
+ // the ramp is a deflection with the face open to the sky: even a well-timed one can take the glove or the top edge
+ if(S.ramp)pEdge=Math.min(.5,pEdge*1.1+.02*(1-pMiss));
  const room=1-pMiss-pEdge,pMid=Math.max(clamp(Math.min(1,c)**1.25,0,1)*room,ph?(a<W.p?.97:a<W.g?.72:0)*room:0),r=Math.random();
  let q=r<pMiss?'miss':r<pMiss+pEdge?'edge':r<pMiss+pEdge+pMid?'mid':'mistime';
  if(S.def&&q!=='miss'&&q!=='edge')q='block';
@@ -2444,7 +2455,9 @@ function resolve(err,tNow){
   const E=S.el||[-.08,0];el=rnd(E[0],E[1]);if(!mid)el+=S.loft?rnd(.15,.5):rnd(-.06,.14);
   // lofted hits carry a spread: some clear the rope, some die in the deep where a fielder can run under them
   // exit speed = the bat's own speed plus the ball's pace rebounding off it, so a drive off a 140 km/h quick flies
-  const vin=D.vel.length();sp=abPow(S,shot.key)*(S.loft?(22+9.5*shot.pow+.1*vin)*(mid?rnd(.88,1.06):1):(21+12*shot.pow+.3*vin))*k*S.pw}
+  const vin=D.vel.length();sp=abPow(S,shot.key)*(S.ramp?(8+.75*vin)*(mid?rnd(.9,1.05):1):S.loft?(22+9.5*shot.pow+.1*vin)*(mid?rnd(.88,1.06):1):(21+12*shot.pow+.3*vin))*k*S.pw}
+ // a ramp that comes off the glove, the top edge or the splice loops up behind, usually for the keeper
+ if(S.ramp&&(q==='edge'||(q==='mistime'&&Math.random()<.25))){th=rnd(2.75,3.1)*hand*(Math.random()<.75?1:-1);el=rnd(.75,1.15);sp=rnd(10,16)}
  // hookLoop: hooking a bouncer from wide of the body (off stump and outside) means reaching across the line, and the
  // ball often comes off the top half of the bat and loops up in front of square on the leg side, a catch for midwicket
  // or mid-on. The further outside the body, the likelier; a perfectly timed hook halves the risk
@@ -2749,7 +2762,7 @@ addEventListener('keydown',e=>{
  if(e.key==='r'){commitRun();return}
  if(e.key==='b'){doBack();return}
  const mk={z:'L',c:'R',x:'B',v:'C'}[e.key];if(mk){move(mk);return}
- const m={ArrowLeft:[-1.2,0],ArrowUp:[0,0],ArrowRight:[.9,0],ArrowDown:[2.4,0],a:[-1.2,1],w:[0,1],d:[.9,1],s:[-2.9,1]}[e.key];
+ const m={ArrowLeft:[-1.2,0],ArrowUp:[0,0],ArrowRight:[.9,0],ArrowDown:[2.4,0],a:[-1.2,1],w:[0,1],d:[.9,1],s:[-2.9,1],e:[2.9,1]}[e.key];
  if(e.key===' '){e.preventDefault();play({block:true,th:0,pow:.5})}else if(m){e.preventDefault();play({th:m[0],loft:!!m[1],pow:.9})}});
 
 /* ---------- pause ---------- */
@@ -2858,11 +2871,11 @@ function startGame(gm){
   $('introGo').textContent='Take the new ball';$('introC').innerHTML=`<b>${condText()}</b><br>${condDesc()}`;state='intro';$('intro').hidden=false;return}
  if(nets()){chasing=false;target=0;begin();later(3.3,()=>banner(condText(),condDesc(),3400));return}
  if(GM){chasing=true;target=GM.need;opp.r=GM.need-1;opp.w=0;$('introK').textContent=`${GM.name} · ${DF.n}`;$('introT').textContent=`Need ${target} off ${maxB}`;$('introS').textContent=GM.d;$('introGo').textContent=GM.super?'Walk out for the super over':'Walk out to bat';
-  $('introL').innerHTML=lineup.slice(0,maxW+1).map((e,i)=>`<li>${face(e.p,34,'bat')}<span><b>${i+1}. ${e.p.name}</b><span class="ab">${e.p.abN} · ${e.p.abD}</span></span></li>`).join('');$('introC').innerHTML=`<b>${condText()}</b><br>${condDesc()}`;state='intro';$('intro').hidden=false;return}
+  $('introL').innerHTML=lineup.slice(0,maxW+1).map((e,i)=>`<li>${face(e.p,34,'bat')}<span><b>${i+1}. ${e.p.name}</b><span class="ab">${e.p.abN} · ${e.p.abD}</span><span class="ab">${shotsLine(e.p)}</span></span></li>`).join('');$('introC').innerHTML=`<b>${condText()}</b><br>${condDesc()}`;state='intro';$('intro').hidden=false;return}
  if(cfg.first==='chase'){const s=simInnings(maxB,maxW,0);opp.r=s.r;opp.w=s.w;target=s.r+1;chasing=true;
   $('introK').textContent=`${cfg.overs}-over match · ${DF.n}`;$('introT').textContent=`Chase ${target}`;$('introS').textContent=`${opp.name} posted ${s.r}/${s.w} from ${cfg.overs} overs. You need ${target} from ${maxB} balls with ${maxW} wickets.`}
  else{chasing=false;target=0;$('introK').textContent=`${cfg.overs}-over match · ${DF.n}`;$('introT').textContent='Bat first';$('introS').textContent=`Set ${opp.name} a target in ${cfg.overs} overs. You have ${maxW} wickets.`}
- $('introL').innerHTML=lineup.slice(0,maxW+1).map((e,i)=>`<li>${face(e.p,34,'bat')}<span><b>${i+1}. ${e.p.name}</b><span class="ab">${e.p.abN} · ${e.p.abD}</span></span></li>`).join('');
+ $('introL').innerHTML=lineup.slice(0,maxW+1).map((e,i)=>`<li>${face(e.p,34,'bat')}<span><b>${i+1}. ${e.p.name}</b><span class="ab">${e.p.abN} · ${e.p.abD}</span><span class="ab">${shotsLine(e.p)}</span></span></li>`).join('');
  $('introGo').textContent='Walk out to bat';$('introC').innerHTML=`<b>${condText()}</b><br>${condDesc()}`;state='intro';$('intro').hidden=false}
 function setHints(){const sw=cfg.ctl==='swipe';$('hint1').textContent=sw?'Swipe your shot as the ball reaches the circle.':'Pull back, let go as the ball reaches the circle.';$('hint2').textContent=cfg.diff===0?'Let go on the third beat.':''}
 function begin(){$('intro').hidden=true;$('hud').hidden=false;$('hint').style.opacity=1;setHints();hud();if(BOWL){applyStriker();capFirst();return}nextBall(true)}
@@ -2874,7 +2887,7 @@ function nextBall(first){
  const st=striker();
  if(first||Math.floor(balls/6)!==overIdx)newOver();
  else if(B.hat>=2)banner('On a hat-trick!',`${B.name} has two in two`,2600);
- else if(lastStriker&&st!==lastStriker&&st.b===0&&!st.out)banner(`New batter · ${st.p.name}`,`${st.p.abN}: ${st.p.abD}`,2800,face(st.p,44,'bat'));
+ else if(lastStriker&&st!==lastStriker&&st.b===0&&!st.out)banner(`New batter · ${st.p.name}`,`${st.p.abN} · ${shotsLine(st.p)}`,3200,face(st.p,44,'bat'));
  lastStriker=st;
  homeFielders();
  bowler.position.set(bowlerX(),0,B.kind==='spin'?-27:-34);bowler.rotation.set(0,0,0);runAnim(bowler,0,0);
@@ -2918,7 +2931,7 @@ function overBreak(){const log=overLog.slice(),ov=balls/6,left=maxB-balls;if(B&&
  if(BOWL&&log.filter(x=>x!=='wd'&&x!=='nb').length===6&&log.every(x=>x==='•'||x==='W')){unlock('maiden');later(.6,()=>banner('Maiden over!',`${surname(BW.prev?BW.prev.name:B.name)} gave nothing away`,2600))}
  $('obSub').textContent=chasing?`${BOWL?'They need':'Need'} ${target-runs} off ${left} · required rate ${(Math.max(0,target-runs)/left*6).toFixed(1)}`:`${(runs/balls*6).toFixed(1)} an over · ${left} balls left`;
  $('obLog').innerHTML=log.map(x=>`<i class="${x==='4'?'b4':x==='6'?'b6':x==='W'?'bW':x==='wd'||x==='nb'?'bx':''}">${x}</i>`).join('');
- const pl=e=>e?`<div class="pl">${face(e.p,46,'bat')}<div><b>${e.p.name}</b><small>${e.p.role}</small><em>${e.p.abN} · ${e.p.abD}</em></div><strong>${e.r}<small> (${e.b})</small></strong></div>`:'';
+ const pl=e=>e?`<div class="pl">${face(e.p,46,'bat')}<div><b>${e.p.name}</b><small>${e.p.role}</small><em>${e.p.abN} · ${e.p.abD}</em><em>${shotsLine(e.p)}</em></div><strong>${e.r}<small> (${e.b})</small></strong></div>`:'';
  $('obBats').innerHTML=pl(striker())+pl(lineup[ends.bowl]&&!lineup[ends.bowl].out?lineup[ends.bowl]:null);
  const f=B.figs||{b:0,r:0,w:0};$('obBowl').innerHTML=`${face(B,56,'bowl')}<div><b>${B.name}</b><small>${B.style[0].toUpperCase()+B.style.slice(1)} · ${f.b?`${f.b/6|0}.${f.b%6}-${f.r}-${f.w}`:'yet to bowl'}</small><em>${B.babN} · ${B.babD}</em>${habitOn(B)?`<em class="habit">Habit: ${B.habit.n}</em>`:''}</div>`;
  $('obCond').innerHTML=`<b>${condText()}</b> · ${condDesc()}`;
@@ -3017,11 +3030,11 @@ function aiPlan(){AI=null;if(!D)return;const sk=AIS[cfg.diff]||AIS[2],agg=aiAgg(
  // lofting is a risk the batter takes when the rate demands it; against a good length it's a gamble
  const loftW=(al==='fulltoss'?1.1+.3*agg:len==='good'?.25+.9*agg:.45+.9*agg)*(1+Math.max(0,agg-.7)*.8);
  const C=[];
- for(const th of[-2.7,-2.1,-1.6,-1.15,-.75,-.35,0,.35,.75,1.15,1.6,2.2])for(const loft of[false,true]){
-  const k=classify(th,loft,false,len,pf.y,relxF),S=SHOTS[k];if(!S)continue;const pc=predictAt(GZ+mvT.z+S.cz),rx=pc.x*hand-(GX+mvT.x),cy=CY[S.arch];
+ for(const th of[-2.7,-2.1,-1.6,-1.15,-.75,-.35,0,.35,.75,1.15,1.6,2.2,2.8])for(const loft of[false,true]){
+  const k=classify(th,loft,false,len,pf.y,relxF),S=SHOTS[k];if(!S)continue;const pc=predictAt(GZ+mvT.z+S.cz),rx=pc.x*hand-(GX+mvT.x),cy=(S.cy||CY[S.arch]);
   if(pc.y>cy[1]+.3||pc.y<cy[0]-.3||rx>1.18||rx<-.32)continue;
   let u=suitability(k,len,rx).s*(loft?loftW:1)*fieldFit(th,loft);
-  if(k==='scoop')u*=.5;if((k==='hook'||k==='pull')&&D.key==='bouncer')u*=.8;
+  if(k==='scoop')u*=.5;if(k==='ramp')u*=.55;if((k==='hook'||k==='pull')&&D.key==='bouncer')u*=.8;
   if(al==='yorker'&&!['flick','glance','sdrive','odrive'].includes(k))u*=.7;if(al==='fulltoss')u*=1.15;
   C.push({th,loft,u})}
  C.push({th:0,block:true,u:al==='yorker'?1.6-.45*agg:al==='fulltoss'?.3:(1.08-.9*agg)*(stumps?1.1:.9)});
@@ -3107,7 +3120,7 @@ function capFill(first){
  const pmh=first?'':pitchMap();$('obPM').innerHTML=pmh;$('obPM').hidden=!pmh}
 function capFirst(){const fresh=balls===0;prepOver();overDone=fresh?0:balls;state='obreak';stateT=0;
  $('obK').textContent=chasing?`${opp.name} need ${target-runs} · ${fresh?cfg.overs+' over'+(cfg.overs>1?'s':''):(maxB-balls)+' balls left'}`:`${opp.name} bat first · ${cfg.overs} over${cfg.overs>1?'s':''}`;$('obScore').textContent=`${runs}/${wkts}`;$('obSub').textContent=chasing?`You're defending ${target-1}. Pick who bowls and set the field.`:fresh?'Pick who opens the bowling and set the field.':`Resuming after ${balls/6} over${balls===6?'':'s'}. Pick who bowls next and set the field.`;
- $('obLog').innerHTML='';const pl=e=>e?`<div class="pl">${face(e.p,46,'bat')}<div><b>${e.p.name}</b><small>${e.p.role}</small><em>${e.p.abN} · ${e.p.abD}</em></div></div>`:'';
+ $('obLog').innerHTML='';const pl=e=>e?`<div class="pl">${face(e.p,46,'bat')}<div><b>${e.p.name}</b><small>${e.p.role}</small><em>${e.p.abN} · ${e.p.abD}</em><em>${shotsLine(e.p)}</em></div></div>`:'';
  $('obBats').innerHTML=pl(lineup[ends.bat])+pl(lineup[ends.bowl]);$('obCond').innerHTML=`<b>${condText()}</b> · ${condDesc()}`;
  capFill(fresh);$('hint').style.opacity=0;$('obSave').hidden=!(FM&&FM.lg);$('obrk').hidden=false}
 function openFieldEd(){if(state!=='aim')return;FE.sel=-1;FE.msg='';$('bowlUI').classList.remove('on');$('fedO').hidden=false;fieldEd($('fedP'),$('fedM'),$('fedN'))}
@@ -4286,7 +4299,7 @@ $('bats').innerHTML=BATTERS.slice(0,3).map((b,i)=>`<button class="bc" type="butt
 document.querySelectorAll('.bc').forEach(b=>b.addEventListener('click',()=>selectOpener(+b.dataset.i)));
 function menuText(){$('start').textContent=nets()?'Start nets':cfg.mode==='bowl'?`Bowl ${cfg.overs} overs`:cfg.first==='bat'?`Bat first · ${cfg.overs} overs`:`Chase · ${cfg.overs} overs`;const bm=cfg.mode==='bowl';$('bats').hidden=bm;$('bats').previousElementSibling.hidden=bm;
  const rec=[store.played?`Played ${store.played} · won ${store.wins||0}`:'',store['hs'+cfg.overs]?`Best ${store['hs'+cfg.overs]} in ${cfg.overs}-over matches`:'',store.nets?`Nets best ${store.nets}`:''].filter(Boolean);
- $('best').textContent=rec.join(' · ')||(matchMedia('(pointer:coarse)').matches?'':cfg.mode==='bowl'?'Keys: Space bowls and releases, P pause.':'Keys: arrows/WASD hit, Z X C V move, R run, P pause.')}
+ $('best').textContent=rec.join(' · ')||(matchMedia('(pointer:coarse)').matches?'':cfg.mode==='bowl'?'Keys: Space bowls and releases, P pause.':'Keys: arrows/WASD hit, E ramp, Z X C V move, R run, P pause.')}
 function menu(){clearReplay();fxQ.length=0;if(FM){FM=null;cfg.overs=store.fmCfgOv||cfg.overs}setKits(false);document.body.classList.remove('fmm');['fms','toss','scard','nxt','qs','setO','trO','helpO'].forEach(i=>$(i).hidden=true);{const S=store.fmSave;$('fmRes').hidden=!S;if(S)$('fmRes').textContent='Resume friendly '+S.label;const b=Object.keys(store.fmBeat||{}).length;$('fmBS').textContent=store.fmP?`Played ${store.fmP} · won ${store.fmW||0} · beaten ${b} of ${Object.keys(OPP_DEF).length} teams`:'Pick any opponent'}edge('');$('dbrief').classList.remove('on');$('read').classList.remove('on');$('bowlUI').classList.remove('on');$('bmeter').classList.remove('on');document.body.classList.remove('bowlm');state='menu';paused=false;RUN=null;GM=null;updRunBtn();['end','hud','pause','intro','scen','obrk'].forEach(id=>$(id).hidden=true);$('replay').classList.remove('on');$('hud').style.opacity=1;$('menu').hidden=false;drawSettings();menuText();drawGoals();lgMenuHook()}
 function drawGoals(){const dl=dailySpec(),done=store.dwon===dl.id,stk=store.dstreak&&(store.dwon===dl.id||store.dwon===dayStr(-1))?store.dstreak:0;
  $('dailyS').textContent=`Need ${dl.need} off ${dl.balls}${done?' · done ✓':''}${stk?` · 🔥 ${stk} day${stk>1?'s':''}`:''}`;

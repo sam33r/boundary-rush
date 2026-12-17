@@ -7,7 +7,7 @@
 // or a block. The game turns the same input into different shots by length (a leg-side swing is a pull to a short
 // ball and a flick to a full one), so "one stroke on every ball" means the same input every ball.
 //
-// Usage: node measure.js [--lines 1] [--n 150] [--only <stroke regex>] [--patch '<game code to run first>'] [--sigma 0.045] [--diff 2] [--out results.json] [--html ../../index.html]
+// Usage: node measure.js [--batter anc|hit|str|acc|fin|wk|wkh|ar|tail] [--lines 1] [--n 150] [--only <stroke regex>] [--patch '<game code to run first>'] [--sigma 0.045] [--diff 2] [--out results.json] [--html ../../index.html]
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -38,6 +38,7 @@ const STROKES = [
   ['cover (lofted)', { th: 40 * D, loft: true, pow: 1 }],
   ['point (lofted)', { th: 80 * D, loft: true, pow: 1 }],
   ['third man (lofted)', { th: 135 * D, loft: true, pow: 1 }],
+  ['over the keeper (lofted)', { th: 170 * D, loft: true, pow: 1 }],
 ];
 // deliveries, weighted as a typical attack bowls them: half pace, a quarter each of leg-spin and off-spin
 const DELIVS = [
@@ -56,7 +57,7 @@ function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v 
 // ---- worker: plays its share of cells and sends tallies back ----
 if (process.env.BR_WORKER) {
   const { createSim } = require('./sim.js');
-  const sim = createSim(HTML, { diff: DIFF, patch: args.patch || '' });
+  const sim = createSim(HTML, { diff: DIFF, patch: args.patch || '', batter: args.batter || '' });
   process.on('message', (cells) => {
     const out = [];
     for (const [si, di] of cells) {

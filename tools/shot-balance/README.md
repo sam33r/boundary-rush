@@ -39,3 +39,7 @@ its line: the hook at the body, the cuts and upper cut outside off).
 - `value` is runs per ball minus 6 runs per dismissal, the yardstick for comparing strategies.
 - `Best stroke per delivery` is a player who picks the best stroke for each delivery type. If one stroke played on
   every ball comes close to it, that stroke is dominant.
+
+## One kind of batter
+
+`--batter <type>` measures one of the game's squad types instead of the neutral batter: `anc` (anchor), `hit` (power hitter), `str` (stroke-maker), `acc` (accumulator), `fin` (finisher), `wk` and `wkh` (keeper-batters), `ar` (all-rounder) or `tail`. It uses that type's ratings and its strong and weak shots, with no signature ability. A batter type is balanced when no single stroke comes close to the best stroke per delivery.
