@@ -882,7 +882,7 @@ const TYPES={pace:{n:'Pace',v:[25,28],len:[-8.5,-4],e:.62,seam:.5,zf:.93},
  outswing:{n:'Away swinger',v:[24,26.5],len:[-6.5,-3],e:.6,sw:2.6,dir:1,seam:.2,zf:.93},
  inswing:{n:'In-swinger',v:[24,26.5],len:[-6.5,-3],e:.6,sw:2.4,dir:-1,seam:.2,zf:.93},
  bouncer:{n:'Bouncer',v:[26.5,29],len:[-11,-9.5],e:.78,seam:.3,zf:.93},
- yorker:{n:'Yorker',v:[26,29],len:[-1.6,-1.1],e:.5,sw:.6,dir:-1,zf:.93},
+ yorker:{n:'Yorker',v:[26,29],len:[-2,-1.45],e:.5,sw:.6,dir:-1,zf:.93},
  slower:{n:'Slower ball',v:[17.5,19.5],len:[-7,-4],e:.58,seam:.3,zf:.9},
  legbreak:{n:'Leg-break',v:[19,21],len:[-6,-3.5],e:.55,turn:2.4,drift:.7,zf:.86,spin:1},
  flightleg:{n:'Flighted leg-break',v:[16.5,18],len:[-5,-2.8],e:.55,turn:2.9,drift:.9,zf:.85,spin:1},
@@ -1819,7 +1819,7 @@ const MK={phase:'off',t:0};
 const bandTex=(()=>{const c=document.createElement('canvas');c.width=8;c.height=64;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,8,64);return new THREE.CanvasTexture(c)})();
 const band=new THREE.Mesh(new THREE.PlaneGeometry(3,2.6),new THREE.MeshBasicMaterial({map:bandTex,transparent:true,opacity:0,depthWrite:false,color:0xffd23f}));band.rotation.x=-Math.PI/2;band.position.y=.026;band.renderOrder=2;scene.add(band);
 const BANDS={on:false,t:0,done:false};
-function showBand(){if(BOWL||!PL||PL.zb>GZ-.2||B.bab==='mystery')return;const L=GZ-PL.zb,j=(DF.bj||0)*(Math.random()*2-1);band.position.set(0,.026,PL.zb+j);band.material.color.setHex(L<3.1?0xffd23f:L<6.2?0x5cff8a:0xff5a5a);BANDS.on=true;BANDS.t=0;BANDS.done=true}
+function showBand(){if(BOWL||!PL||B.bab==='mystery')return;const ft=PL.zb>FT_Z,L=GZ-PL.zb,j=ft?0:(DF.bj||0)*(Math.random()*2-1);band.position.set(0,.026,ft?GZ-.3:PL.zb+j);band.material.color.setHex(ft?FT_COL:L<3.1?0xffd23f:L<6.2?0x5cff8a:0xff5a5a);BANDS.on=true;BANDS.t=0;BANDS.done=true}
 function updBand(dt){if(BANDS.on){BANDS.t+=dt;const fade=state==='delivery'&&D&&D.b>0?0:state==='delivery'&&stateT>.25?Math.max(0,1-(stateT-.25)*3):1;band.material.opacity=Math.min(.6,BANDS.t*2.4)*fade;if(!['runup','delivery'].includes(state))BANDS.on=false}else band.material.opacity=Math.max(0,band.material.opacity-dt*3)}
 const helper=new THREE.Sprite(new THREE.SpriteMaterial({map:ringTex,color:0xffd23f,transparent:true,depthTest:false,depthWrite:false,opacity:0}));helper.renderOrder=5;scene.add(helper);
 const helpDot=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,depthTest:false,depthWrite:false,opacity:0,blending:THREE.AdditiveBlending}));helpDot.renderOrder=5;helpDot.scale.set(.22,.22,1);scene.add(helpDot);
@@ -2228,7 +2228,7 @@ let PL=null;
  other for a googly, barely turning for a knuckle ball), and (3) in each bowler's habits. Easier levels name the variation. */
 const READ={slower:'Slower ball?',bouncer:'Bouncer?',yorker:'Yorker?',googly:'Googly?',flipper:'Flipper?',armball:'Arm ball?',carrom:'Carrom ball?',flightleg:'Tossed up',flightoff:'Tossed up',outswing:'Swinging away',inswing:'Swinging in'};
 const HABITS={short:{n:'Goes short after being hit for a boundary',k:'bouncer',p:.6,when:()=>(B.lastR||0)>=4},
- york:{n:'Saves his yorker for the last two balls of an over',k:'yorker',p:.55,when:()=>balls%6>=4},
+ york:{n:'Saves his yorker for the last two balls of an over',k:'yorker',p:.3,when:()=>balls%6>=4},
  goog:{n:'Follows a dot ball with the googly',k:'googly',p:.45,when:()=>B.lastR===0},
  arm:{n:'Fires in the arm ball when you charge',k:'armball',p:.65,when:()=>mvT.z<-.4},
  slow:{n:'Takes the pace off after a boundary',k:'slower',p:.55,when:()=>(B.lastR||0)>=4}};
@@ -2262,21 +2262,38 @@ function showRead(u){const e=$('read');if(!e||BOWL)return;const k=PL&&PL.key,t=P
 function planDelivery(){
  let types=B.types.filter(t=>!DF.no.includes(t));if(!types.length)types=B.types;
  const bc=B.conf||0,acc=clamp(B.acc*(1+bc*.6)+(cfg.diff-2)*.04,.3,.98),hb=B.habit;
- let key=pick(types);if(hb&&types.includes(hb.k)&&hb.when()&&Math.random()<hb.p)key=hb.k;const T=TYPES[key];
- const pLoose=clamp((.06+.25*(1-acc)-.08*bc)*DF.loose,.02,.35)*(B.bab==='miser'?.5:1),loose=Math.random()<pLoose?pick(['half-volley','long hop','full toss','down leg']):null;
+ // the yorker is a death-overs ball: early on it is an occasional surprise, in the last fifth of the innings the quicks
+ // go to it often. Real IPL death overs (Cricinfo ball-by-ball, 2008-2026): 7.6% yorkers, 8.4% full tosses
+ const late=!nets()&&maxB<1e8&&balls>=maxB-Math.max(6,Math.round(maxB*.2)),others=types.filter(t=>t!=='yorker');
+ let key=pick(types);if(key==='yorker'&&!late&&others.length&&Math.random()<.7)key=pick(others);
+ if(late&&B.kind==='pace'&&key!=='yorker'&&types.includes('yorker')&&Math.random()<.06)key='yorker';
+ if(hb&&types.includes(hb.k)&&hb.when()&&Math.random()<hb.p)key=hb.k;const T=TYPES[key];
+ // loose balls: a full toss is the rarest of them (most real full tosses are missed yorkers, below)
+ const pLoose=clamp((.06+.25*(1-acc)-.08*bc)*DF.loose,.02,.35)*(B.bab==='miser'?.5:1);
+ let loose=Math.random()<pLoose?pick(['half-volley','half-volley','half-volley','half-volley','half-volley','half-volley','half-volley','long hop','long hop','long hop','long hop','long hop','full toss','full toss','full toss','down leg','down leg','down leg','down leg','down leg']):null;
+ // the yorker is hard to land: real death bowlers hit it about a third to a half of the time. A miss is usually a low
+ // full toss, otherwise a half-volley in the slot, and both are there to be hit
+ let yMiss=null;if(key==='yorker'&&!loose&&Math.random()<clamp(1.05-.8*acc,.3,.65))yMiss=Math.random()<.6?'full toss':'half-volley';
  const grow=nets()?Math.min(.2,balls*.003):0,sm=B.kind==='spin'?(1+(DF.sp-1)*.5)*(1+grow*.5):B.m*DF.sp*(1+grow);
  const C=COND,spinB=B.kind==='spin';
  let vz=rnd(T.v[0],T.v[1])*sm*(B.bab==='express'?1.06:1),zb=rnd(T.len[0],T.len[1]),e=T.e+(spinB?C.p.eS:C.p.eP)+rnd(-1,1)*C.p.vb,xtR=rnd(-.22,.42);
  if(loose==='half-volley'){zb=GZ-rnd(1.7,2.5);xtR=rnd(0,.35)}else if(loose==='long hop'){zb=rnd(-11.5,-10);vz*=.88;e=.5;xtR=rnd(.05,.5)}else if(loose==='full toss'){zb=rnd(1.5,3);xtR=rnd(-.1,.35)}else if(loose==='down leg')xtR=rnd(-.62,-.38);
- const wide=!loose&&Math.random()<clamp(.025+.07*(1-acc),.02,.08)*DF.wd;if(wide)xtR=Math.random()<.6?rnd(1.05,1.3):rnd(-1,-.85);
+ if(yMiss==='full toss'){zb=rnd(GZ+.15,.9);xtR=rnd(-.15,.3);loose=yMiss}else if(yMiss==='half-volley'){zb=GZ-rnd(1.3,2.3);xtR=rnd(-.1,.3);loose=yMiss}
+ // wides about 1 in 40-50 balls and no-balls about 1 in 240, as in recent IPL seasons
+ const wide=!loose&&Math.random()<clamp(.012+.05*(1-acc),.01,.06)*DF.wd;if(wide)xtR=Math.random()<.6?rnd(1.05,1.3):rnd(-1,-.85);
  const xt=xtR*hand,turn=loose?0:(T.turn||0)*B.arm*(.85+.3*Math.random())*C.p.turn*C.w.turn,ax=loose?0:T.sw?T.sw*T.dir*hand*(.8+.4*Math.random())*(B.bab==='swing'?1.35:1)*C.p.sw*C.w.sw:T.drift?-Math.sign(turn)*T.drift:0,sd=loose?0:rnd(-.5,.5)*(T.seam||0)*(spinB?1:C.p.seam);
  const zf=T.zf+(spinB?C.p.zfS+C.w.zfS:C.p.zfP);
- return{key,T,loose,vz,zb,e,xtR,xt,wide,turn,ax,sd,zf,acc,bc,nb:Math.random()<.012*(1.3-acc)}}
+ return{key,T,loose,vz,zb,e,xtR,xt,wide,turn,ax,sd,zf,acc,bc,nb:Math.random()<.008*(1.3-acc)}}
 function aimFrom(P,p0){const{T,vz,zb,xt,turn,ax,sd}=P,zf=P.zf||T.zf,t1=(zb-p0.z)/vz;let vx0;
  if(zb<0){const t2=-zb/(vz*zf);vx0=(xt-p0.x-.5*ax*t1*t1-(ax*t1+turn+sd)*t2)/(t1+t2)}else{const t0=-p0.z/vz;vx0=(xt-p0.x-.5*ax*t0*t0)/t0}
  if(P.bx!=null)vx0=(P.bx-p0.x-.5*ax*t1*t1)/t1;
  return{vx0,vy0:(BR-p0.y+.5*G*t1*t1)/t1,pxb:p0.x+vx0*t1+.5*ax*t1*t1}}
-function showPlanMarker(){if(!PL||DF.mk==='off'||PL.zb>GZ-.4||B.bab==='mystery')return;const sp=B.kind==='spin',a=aimFrom(PL,V((sideS()>0?(sp?.256:.357):(sp?-.43:-.33))*B.arm,sp?1.913:2.0,sp?-18.65:-18.43));marker.position.set(a.pxb,.03,PL.zb);MK.phase='show';MK.brief=false;MK.t=0;MK.early=true}
+// where the ring goes: on the pitching spot, or, for a ball that reaches the batter on the full (it would pitch level with
+// or behind his crease), an orange ring on the crease where the ball arrives, so a full toss reads as clearly as any length
+const FT_Z=GZ+.1,FT_COL=0xff8a2a;
+function ringSpot(P,p0){const a=aimFrom(P,p0);if(P.zb<=FT_Z)return{x:a.pxb,z:P.zb,ft:false};const z=GZ-.3,t=(z-p0.z)/P.vz;return{x:p0.x+a.vx0*t+.5*(P.ax||0)*t*t,z,ft:true}}
+function setRing(r){marker.position.set(r.x,.03,r.z);marker.material.color.setHex(r.ft?FT_COL:0xffffff)}
+function showPlanMarker(){if(!PL||DF.mk==='off'||B.bab==='mystery')return;const sp=B.kind==='spin';setRing(ringSpot(PL,V((sideS()>0?(sp?.256:.357):(sp?-.43:-.33))*B.arm,sp?1.913:2.0,sp?-18.65:-18.43)));MK.phase='show';MK.brief=false;MK.t=0;MK.early=true}
 function release(p0){
  const P=PL||planDelivery();PL=null;const{key,T,loose,zb,e,wide,turn,ax,sd,acc,bc}=P;let vz=P.vz,xtR=P.xtR;
  const{vx0,vy0}=aimFrom(P,p0),t1=(zb-p0.z)/vz;
@@ -2286,9 +2303,9 @@ function release(p0){
  del=clamp(del,0,1);
  D={pos:p0.clone(),vel:V(vx0,vy0,vz),ax,turn,sd,e,zf:P.zf||T.zf,b:0,path:[{t:clock,x:p0.x,y:p0.y,z:p0.z,ox:mv.x,oz:mv.z}],past:false,nb:P.nb,wideBall:wide,pzb:zb,pxb:p0.x+vx0*t1+.5*ax*t1*t1,T,key,loose,diff:del,pressed:false,left:false,xtR};setSeam(D);
  if(P.bowl){if(key==='bouncer')BW.bpo=(BW.bpo||0)+1;if(zb>GZ){const tb=(GZ-p0.z)/vz,yb=p0.y+vy0*tb-.5*G*tb*tb;if(yb>1.02){D.nb=true;D.beamer=true;later(.4,()=>fb('Beamer! Above the waist on the full: no ball',true))}}}
- marker.position.set(D.pxb,.03,zb);if(MK.early&&MK.phase==='show'){MK.early=false}else{MK.phase=DF.mk==='off'||zb>GZ-.4?'off':'show';MK.brief=DF.mk==='brief';MK.t=0}ball.position.copy(p0);trailReset();
+ setRing(ringSpot(P,p0));D.ft=zb>FT_Z;if(MK.early&&MK.phase==='show'){MK.early=false}else{MK.phase=DF.mk==='off'?'off':'show';MK.brief=DF.mk==='brief';MK.t=0}ball.position.copy(p0);trailReset();
  const dirName=loose?'Loose '+loose:T.sw?((ax*hand>0)?'Away swinger':'In-swinger'):T.n;D.tname=dirName;
- $('del').textContent=`${BOWL||cfg.diff<=1?dirName:B.style[0].toUpperCase()+B.style.slice(1)} · ${Math.round(vz*3.6*(B.kind==='spin'?1.25:1.45))} km/h`;$('del').classList.add('on');
+ $('del').textContent=`${BOWL||cfg.diff<=1?dirName:B.style[0].toUpperCase()+B.style.slice(1)} · ${Math.round(vz*3.6*(B.kind==='spin'?1.25:1.45))} km/h${D.ft&&!BOWL&&DF.mk!=='off'&&!(BOWL||cfg.diff<=1)?' · Full toss':''}`;$('del').classList.add('on');
  if(D.nb){umpSignal('nb');$('nbc').classList.add('on');SFX.nb();edge('nb',1800)}
 }
 function updMarker(dt){MK.t+=dt;const m=marker.material;
@@ -3470,7 +3487,8 @@ function stepDelivery(dt){
  const n=5,h=dt/n;if(D.spinAx&&!D.padded&&!shot)ball.rotateOnWorldAxis(D.spinAx,D.spinW*dt);if(stateT>(DIFFS.indexOf(DF)<=1?.45:.18))$('read').classList.remove('on');
  for(let i=0;i<n;i++){
   const pz=D.pos.z,tNow=clock-dt+h*(i+1);
-  if(adv(D,h)&&D.b===1){D.bx=D.pos.x;MK.phase='hit';MK.t=0;marker.position.x=D.pos.x;marker.position.z=D.pos.z;spot.position.set(D.pos.x,.022,D.pos.z);spot.material.opacity=.85;puff(D.pos);thud()}
+  if(adv(D,h)&&D.b===1){D.bx=D.pos.x;if(!D.ft){MK.phase='hit';MK.t=0;marker.position.x=D.pos.x;marker.position.z=D.pos.z}spot.position.set(D.pos.x,.022,D.pos.z);spot.material.opacity=.85;puff(D.pos);thud()}
+  if(D.ft&&MK.phase==='show'&&D.pos.z>GZ-.3){MK.phase='hit';MK.t=0}
   D.path.push({t:tNow,x:D.pos.x,y:D.pos.y,z:D.pos.z,ox:mv.x,oz:mv.z});
   if(shot&&!shot.res&&shot.tc==null&&pz<shot.zc&&D.pos.z>=shot.zc)shot.tc=tNow-(D.pos.z-shot.zc)/D.vel.z;
   if(shot&&!shot.res&&shot.tc!=null&&tNow>=Math.max(shot.tc,shot.ts+OFF())){ball.position.copy(D.pos);if(resolve(shot.tc-(shot.ts+OFF()),tNow))return}
