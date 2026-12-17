@@ -1559,11 +1559,13 @@ function poseAt(t,out){let c=null;for(const k of clips)if(k.t0<=t)c=k;if(!c){out
  // exactly, so pads, crease and stumpings are untouched
  if(c.body){const Q=evalClip(c.body,t,bodyQ);for(let k=0;k<NP;k++)if(k<15||k>23)out[k]=Q[k]}
  return out}
+// the pose the stroke's own keys give, before any swing is traced on top (what pads, crease and stumpings go by)
+function plainAt(t,out){let c=null;for(const k of clips)if(k.t0<=t)c=k;if(!c){out.set(BASE);return out}return evalClip(c.body||c,t,out)}
 const bodyQ=new Float32Array(NP);
-function clip(keys,t0){t0=t0??clock;poseAt(t0,tmpQ);const k=keys.filter(x=>x.t>t0+.004).sort((a,b)=>a.t-b.t);
+function mkClip(keys,t0,base){const k=keys.filter(x=>x.t>t0+.004).sort((a,b)=>a.t-b.t);
  // Split long rotations before interpolation. Keep all other channels on their
  // original Hermite curve, including anticipation and the exact impact time.
- const c={t0,base:Float32Array.from(tmpQ),keys:k};
+ const c={t0,base:Float32Array.from(base),keys:k};
  const mids=[];
  for(let i=0;i<k.length;i++){
   const a=i?k[i-1].p:c.base,b=k[i].p;
@@ -1573,6 +1575,12 @@ function clip(keys,t0){t0=t0??clock;poseAt(t0,tmpQ);const k=keys.filter(x=>x.t>t
   }
  }
  if(mids.length)c.keys=k.concat(mids).sort((a,b)=>a.t-b.t);
+ return c}
+/* body: the plain clip (or its keys) whose legs and trunk this clip must follow. Once a traced swing is playing, every
+ clip after it keeps a plain twin built from the plain pose, so the body moves exactly as it would without the tracing. */
+function clip(keys,t0,body){t0=t0??clock;poseAt(t0,tmpQ);const c=mkClip(keys,t0,tmpQ);
+ let act=null;for(const k of clips)if(k.t0<=t0)act=k;
+ if(body&&body.base)c.body=body;else if(body||act&&act.body)c.body=mkClip(body||keys,t0,plainAt(t0,new Float32Array(NP)));
  clips=clips.filter(old=>old.t0<t0);clips.push(c)}
 const to=(p,dur,t0)=>clip([{t:(t0??clock)+dur,p}],t0);
 
@@ -1760,17 +1768,34 @@ function prepareStroke(){
  const plan=stroke(key,[clamp(pred.x*hand-Ox(),-.2,1.02),clamp(pred.y,...cy),S.cz],th);
  D.stanceKey=key;const t=pred.t;
  // Skip a late preparation key if it would compress a full step into a frame.
+  prepClip(plan,S,t)
+}
+/* The prepared stroke during the delivery. Its legs and trunk keep their old keys exactly (they decide pads and crease);
+ the hands and bat follow the timing measured on elite batters (Peploe 2016, Loughborough, 29 players at 250 Hz): the
+ backlift peaks about 0.19 s before contact (0.21 s on the back foot) and the downswing starts straight from the top,
+ gathering speed all the way. If no shot is committed the batter checks the swing and lifts the bat back. */
+function prepClip(plan,S,t){
  const prep=[];
  if(t-clock>.29)prep.push({t:t-.235,p:plan.ready});
  if(t-clock>.185)prep.push({t:t-.124,p:plan.wind});
- clip([...prep,{t:t-.027,p:gatherStroke(plan,.64)},{t:t+.24,p:plan.wind,hold:true}])
+ const plain=[...prep,{t:t-.027,p:gatherStroke(plan,.64)},{t:t+.24,p:plan.wind,hold:true}];
+ if(S.def){clip(plain);return}
+ const body=mkClip(plain,clock,plainAt(clock,new Float32Array(NP))),T=downT(S),tw=Math.max(t-T,clock+.03),keys=[];
+ if(tw-clock>.16)keys.push({t:tw-.12,p:lerpPose(new Float32Array(NP),plan.ready,plan.wind,.55)});
+ const W=tw>clock+.05?plan.wind:poseAt(clock,new Float32Array(NP));
+ // check the swing about 45 ms out: by then a committed shot has taken over (play), so this only shows on a leave
+ const stop=t-.045,arc=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:stop}),
+  C=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:t-.03}).pop();
+ keys.push(...arc);if(C)keys.push({t:t+.01,p:C.p,hold:true});keys.push({t:t+.3,p:plan.wind,hold:true});
+ clip(keys,clock,body)
 }
-function swingKeys(plan,start,tc,S,plain){
+const downT=S=>S.arch==='pull'||S.arch==='cut'||S.arch==='back'?.205:.186;
+function swingKeys(plan,start,tc,S,plain,bodyClip){
  const keys=[],{wind,impact,after,finish}=plan,span=tc-start;
  const loaded=span>.155;
  if(loaded)keys.push({t:tc-.126,p:wind});
  const dt=loaded?.126:span;
- const P=loaded?wind:poseAt(start,new Float32Array(NP));
+ const P=loaded?wind:plainAt(start,new Float32Array(NP));
  const M=lerpPose(new Float32Array(NP),P,impact,.66);
  for(let i=0;i<=14;i++)M[i]=lerp(P[i],impact[i],i>=7?.985:i===3?.53:.84);
  // Spherical midpoint prevents the bat shortening or reversing as it drops.
@@ -1779,8 +1804,11 @@ function swingKeys(plan,start,tc,S,plain){
  keys.push({t:tc-dt*.46,p:M},{t:tc,p:impact});
  for(const k of after)keys.push({t:tc+k.dt,p:k.p});
  // trace the bat and hands from the top of the backlift to the finish along the swing plane (see swingPath)
- if(!S.def&&!plain){const tw=loaded?tc-.126:start,tf=keys[keys.length-1].t,body={t0:tw,base:P,keys:keys.filter(k=>k.t>tw+1e-4)};
-  const arc=swingPath(body,tw,tc,tf,P,impact,finish,plan.tgt);keys.length=loaded?1:0;keys.push(...arc)}
+ // on the measured clock: top of the backlift ~0.19 s before contact whenever the tap came, blended in from wherever the
+ // bat already is
+ if(!S.def&&!plain){const tf=keys[keys.length-1].t,body=bodyClip||{t0:start,base:P,keys:keys.slice()},tw=tc-downT(S),
+  arc=swingPath(body,tw,tc,tf,wind,impact,finish,plan.tgt,{from:{t:start,P:poseAt(start,new Float32Array(NP))}});
+  keys.length=0;keys.push(...arc)}
  // Release tension in the shoulders while watching the shot, then lower the
  // blade outside the pads. A held duplicate pose used to freeze the entire body.
  const t=keys[keys.length-1].t,relax=PZ({bend:finish[4]+.045,fa:finish[3]*.96},finish);
@@ -1837,7 +1865,7 @@ function setV(P,i,v){P[i]=v[0];P[i+1]=v[1];P[i+2]=v[2]}
  through the line and is at its fastest at contact; after it the arms carry on towards the target and the blade checks
  into the finish. Sampling that model every frame gives the bat a clean arc (the body still follows the stroke's own
  key poses), where blending pose to pose drew straight chords that made shots look stiff. */
-function swingPath(body,tw,tc,tf,W,C,F,T){
+function swingPath(body,tw,tc,tf,W,C,F,T,o){o=o||{};
  const v3=(P,i)=>V().fromArray(P,i),dW=v3(W,18).normalize(),dC=v3(C,18).normalize(),dF=v3(F,18).normalize();
  // the plane holds the blade at contact and the way its toe is travelling, out towards the target
  const N=V().crossVectors(dC,V().fromArray(T).normalize());
@@ -1852,20 +1880,34 @@ function swingPath(body,tw,tc,tf,W,C,F,T){
  // the blade comes down from behind (a negative angle) and goes on through the line (positive), however far it turns
  const wrap=(a,sg)=>a*sg<0?a+sg*2*Math.PI:a,bW={a:wrap(ang(dC,dW),-1),h:dW.dot(N)},bF={a:wrap(ang(dC,dF),1),h:dF.dot(N)},nC=v3(C,21),
   _q=new THREE.Quaternion(),_o=V(),_n=V(),out=[];
- const step=1/60,n0=Math.max(2,Math.round((tc-tw)/step)),n1=Math.max(3,Math.round((tf-tc)/step));
- for(let i=1;i<=n0+n1;i++){
-  const t=i<=n0?tw+(tc-tw)*i/n0:tc+(tf-tc)*(i-n0)/n1,P=evalClip(body,t,new Float32Array(NP));
-  let ha,hh,hl,ba,bh;
-  if(t<=tc){const s=clamp((t-tw)/(tc-tw),0,1),ph=.4*s+.6*(1-(1-s)*(1-s)),pb=Math.pow(s,2.2);
+ /* Measured on elite batters: the bat turns with steady angular acceleration from the top (peak ~1350 deg/s at contact,
+  toe ~20 m/s), the hands lead it early and are slowing at contact, and after contact the blade keeps ~95% of its speed
+  before checking into the finish. bp/hp give the share of the turn done before contact, kb/kh match speeds across it. */
+ // a full backlift: the blade turns at least ~130 degrees on the way down, as in the measured drives
+ if(!o.from||o.from.t<tw+.03)bW.a=Math.min(bW.a,-2.3);
+ const D=Math.max(.05,tc-tw),A=Math.max(.05,tf-tc),hp=s=>.35*s+.65*s*s*(3-2*s),
+  kb=clamp(.95*2*Math.abs(bW.a)/D*A/Math.max(.2,Math.abs(bF.a)),1.3,4),kh=clamp(.35*Math.abs(hW.a)/D*A/Math.max(.15,Math.abs(hF.a)),1.2,3);
+ const at=(t,P)=>{let ha,hh,hl,ba,bh;
+  if(t<=tc){const s=clamp((t-tw)/D,0,1),ph=hp(s),pb=s*s;
    ha=hW.a*(1-ph);hh=hW.h*(1-ph);hl=lerp(hW.L,hC.L,ph);ba=bW.a*(1-pb);bh=bW.h*(1-pb)}
-  else{const u=clamp((t-tc)/(tf-tc),0,1),qh=1-Math.pow(1-u,2.2),qb=1-Math.pow(1-u,2.6);
+  else{const u=clamp((t-tc)/A,0,1),qh=1-Math.pow(1-u,kh),qb=1-Math.pow(1-u,kb);
    ha=hF.a*qh;hh=hF.h*qh;hl=lerp(hC.L,hF.L,qh);ba=bF.a*qb;bh=bF.h*qb}
   _q.setFromAxisAngle(N,ha);_o.copy(refH).applyQuaternion(_q).multiplyScalar(hl).addScaledVector(N,hh).add(mid(P));setV(P,15,_o.toArray());
   _q.setFromAxisAngle(N,ba);_o.copy(dC).applyQuaternion(_q).addScaledVector(N,bh).normalize();setV(P,18,_o.toArray());
   // square the face to the swing through the hitting zone, then hand back to the stroke's own wrist roll
   const w=Math.exp(-(((t-tc)/.07)**2));_n.copy(nC).applyQuaternion(_q);
-  setV(P,21,nrm(lv(P.subarray(21,24),_n.toArray(),w)));
-  out.push({t,p:P})}
+  setV(P,21,nrm(lv(P.subarray(21,24),_n.toArray(),w)));return P};
+ // a shot committed mid-swing starts from where the hands and bat already are and eases onto the measured path
+ const fr=o.from,dl=fr?(()=>{const Q=at(fr.t,evalClip(body,fr.t,new Float32Array(NP))),d=new Float32Array(9);for(let k=0;k<9;k++)d[k]=fr.P[15+k]-Q[15+k];return d})():null;
+ const t1=fr?Math.max(tw,fr.t):tw,t2=o.until??tf,step=1/60;
+ // without a shot in progress the swing starts at rest from the top of the backlift
+ if(!fr)out.push({t:tw,p:at(tw,evalClip(body,tw,new Float32Array(NP))),hold:true});
+ for(let t=t1+step;t<t2+1e-6||(t2===tf&&!out.length);t+=step){const tt=Math.min(t,t2)>tc-step*.5&&Math.min(t,t2)<tc+step*.5?tc:Math.min(t,t2);
+  const P=at(tt,evalClip(body,tt,new Float32Array(NP)));
+  if(dl){const w=1-smooth(clamp((tt-fr.t)/.05,0,1));if(w>0){for(let k=0;k<9;k++)P[15+k]+=dl[k]*w;setV(P,18,nrm(P.subarray(18,21)));setV(P,21,nrm(P.subarray(21,24)))}}
+  out.push({t:tt,p:P})}
+ if(t2===tf&&out.length&&out[out.length-1].t<tf-1e-6)out.push({t:tf,p:at(tf,evalClip(body,tf,new Float32Array(NP)))});
+ if(!out.some(k=>k.t===tc)&&tc>t1&&tc<t2){const P=at(tc,evalClip(body,tc,new Float32Array(NP)));out.push({t:tc,p:P});out.sort((a,b)=>a.t-b.t)}
  return out}
 const lv=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
 /* After the stroke: hold the finish for a beat, then let the bat come down, stand up tall over the feet the stroke left
@@ -2529,8 +2571,9 @@ function play(s){
  shot=s;
  const tcont=clamp(pc.t,s.ts+.04,s.ts+.2);
  s.plan=stroke(key,[cx,cyy,S.cz],thR,s.pow);s.tcont=tcont;
- let body=null;if(!S.def){clip(swingKeys(s.plan,s.ts,tcont,S,true),s.ts);body=clips[clips.length-1]}
- clip(swingKeys(s.plan,s.ts,tcont,S),s.ts);s.clip=clips[clips.length-1];s.clip.body=body;
+ if(S.def){clip(swingKeys(s.plan,s.ts,tcont,S),s.ts)}
+ else{const body=mkClip(swingKeys(s.plan,s.ts,tcont,S,true),s.ts,plainAt(s.ts,new Float32Array(NP)));clip(swingKeys(s.plan,s.ts,tcont,S,false,body),s.ts,body)}
+ s.clip=clips[clips.length-1];
 }
 // share of the usual play-and-miss chance left when the ball is heading for the stumps (see resolve)
 // ST_X: a cross-batted stroke swings across that line, so it keeps more of its miss chance (how batters are bowled
@@ -3019,7 +3062,7 @@ function nextBall(first){
  homeFielders();
  bowler.position.set(bowlerX(),0,B.kind==='spin'?-27:-34);bowler.rotation.set(0,0,0);runAnim(bowler,0,0);
  ns.position.set(-1.35*B.arm*sideS(),0,-19.4);ns.rotation.set(0,0,0);runAnim(ns,0,0);ump.position.set(-.95*B.arm*sideS(),0,-22.6);
- mvT.z=0;mv.z=0;poseAt(clock,tmpQ);clips=[{t0:clock-1,base:Float32Array.from(tmpQ),keys:[]}];to(POSE.stance,.45);
+ mvT.z=0;mv.z=0;plainAt(clock,tmpQ);clips=[{t0:clock-1,base:Float32Array.from(tmpQ),keys:[]}];to(POSE.stance,.45);
  trailColor(fire>0?0xff8a1a:0xff6fa0);hud()}
 let NXT=null;
 function swapIn(k,j){if(j!==k&&j>=k&&j<lineup.length)[lineup[k],lineup[j]]=[lineup[j],lineup[k]]}
@@ -3594,7 +3637,7 @@ function endMatch(){if(FM&&FM.res)return fmResult();const celebrated=state==='ce
  else $('stats').innerHTML=[[stats.six,'sixes'],[stats.four,'fours'],[stats.perfect,'perfect'],[stats.long?stats.long+'m':'–','longest']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
 }
 function goPost(dur){state='post';stateT=0;postDur=dur;settleIfIdle()}
-function settleIfIdle(){const c=clips[clips.length-1],end=c&&c.keys.length?c.keys[c.keys.length-1].t:-1;if(end>clock||(RUN&&!RUN.fin))return;poseAt(clock,tmpQ);const P=Float32Array.from(tmpQ),k=settleKeys(P,clock-.35);clip(k,clock)}
+function settleIfIdle(){const c=clips[clips.length-1],end=c&&c.keys.length?c.keys[c.keys.length-1].t:-1;if(end>clock||(RUN&&!RUN.fin))return;poseAt(clock,tmpQ);const P=Float32Array.from(tmpQ),k=settleKeys(P,clock-.35);clip(k,clock,settleKeys(plainAt(clock,new Float32Array(NP)),clock-.35))}
 function freeBall(dt){D.vel.y-=G*dt;D.pos.addScaledVector(D.vel,dt);if(D.pos.y<=BR){D.pos.y=BR;D.vel.y=Math.abs(D.vel.y)*.3;D.vel.x*=.9;D.vel.z*=.9}ball.position.copy(D.pos)}
 
 function stepDelivery(dt){
