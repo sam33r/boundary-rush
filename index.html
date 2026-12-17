@@ -1470,6 +1470,19 @@ function fitImpact(Q,c){
  }
  d.toArray(Q,18);_p.fromArray(c).addScaledVector(d,-strike).toArray(Q,15)
 }
+// Swing the grip out around the contact point so the front arm is near straight through the ball (pull, hook, cut).
+function reachOut(Q,c,ext){shoulders(Q);const C=V().fromArray(c),H=V().fromArray(Q,15),st=C.distanceTo(H),u=V(),d=V();
+ for(let i=0;i<4;i++){const L=H.distanceTo(J.sF),want=Math.min(.665,L+ext/4*(i+1))-L;if(want<=0)break;
+  u.subVectors(H,J.sF).normalize();H.addScaledVector(u,want);d.subVectors(C,H).normalize();H.copy(C).addScaledVector(d,-st)}
+ // the back hand still has to reach the handle
+ if(V().copy(H).addScaledVector(d.subVectors(C,H).normalize(),.13).distanceTo(J.sB)>.67)return;
+ setV(Q,18,d.toArray());setV(Q,15,H.toArray())}
+// Put a pull or hook finish where real joints allow it: the bat over the front shoulder, the hands in front of the chest
+// at chin height, each about an arm's half-reach from its shoulder so both elbows bend near a right angle.
+function overShoulder(F,hi){shoulders(F);const s=V().subVectors(J.sF,J.sB).normalize(),f=V().crossVectors(s,V(0,1,0)).normalize(),
+  m=V().addVectors(J.sF,J.sB).multiplyScalar(.5);
+ setV(F,15,m.clone().addScaledVector(f,.43).addScaledVector(s,.04).add(V(0,hi-.07,0)).toArray());
+ setV(F,18,V().addScaledVector(s,.6).addScaledVector(f,-.5).add(V(0,.35+2*hi,0)).normalize().toArray())}
 function applyRig(Q,ox,oz,wph,wa,tq){
  const r=rig;r.root.position.set(ox,0,oz);
  r.pelvis.position.set(Q[0],Q[1],Q[2]);r.pelvis.rotation.set(0,Q[6]+PI2,0);
@@ -1650,6 +1663,7 @@ function stroke(key,c,th,power=1){
   blade=scoop?[-.51,-.51,-.86]:[-.69,clamp((c[1]-.6)*1.65,-.8,-.24),-.83];break
  }}
  setV(impact,18,nrm(blade));fitImpact(impact,c);
+ if(!S.def&&(a==='pull'||a==='cut')&&!slog)reachOut(impact,c,hook?.1:a==='pull'?.07:.05);
  const h=impact.subarray(15,18),after=[];
  function follow(dt,pose){
   const p=PZ(pose,impact);setV(p,18,nrm(p.subarray(18,21)));
@@ -1671,15 +1685,17 @@ function stroke(key,c,th,power=1){
    fa:lerp(impact[3],turn,.24),pf:impact[6]+.06,heel:.4,n:[x,.58,z],elbow:1});
   follow(.115,{h:[tx,lerp(y,high,.54),tz],d:[x,loft?.08:-.37,-run],
    fa:lerp(impact[3],turn,.63),pf:lerp(impact[6],turn,.39),heel:.51,bend:.345,side:-.26,
-   p:[impact[0]+.04*x,.79,-.44],elbow:1,n:[.21*x,1,.21*z]});
+   p:[impact[0]+.04*x,loft?.79:.755,loft?-.44:-.49],elbow:1,n:[.21*x,1,.21*z]});
   // Ground stroke: the classic checked finish, the front elbow high, the hands out at chin height towards the target
   // and the blade angled up after the ball, with the head over a deep front knee and the back toe dragged. Lofted:
   // the full flowing finish, the bat wrapped over the front shoulder with the chest open to the bowler.
-  finish=follow(loft?.3:.25,loft?{h:[-.03+.16*x,1.47,-.44],d:[-.28+.3*x,.5,.84],
+  // A ground drive is checked: the bat goes on only a little past the ball, out towards the target and up at
+  // about 30 degrees, and the batter holds that shape, head over a deep front knee, the back leg stretched long.
+  finish=follow(loft?.3:.2,loft?{h:[-.03+.16*x,1.47,-.44],d:[-.28+.3*x,.5,.84],
    fa:turn+.3,pf:.3+turn*.55,heel:.85,kn:.12,bend:.2,side:-.12,p:[impact[0]+.07*x,.81,-.43],elbow:.55,n:[.9,0,-.3]}
-   :{h:[tx-.04,1.33,tz+.06],d:[.62*x,wide?.55:1.05,-.62*run],
-   fa:turn,pf:.22+turn*.49,heel:.8,kn:.22,bend:.42,side:-.22,
-   p:[impact[0]+.065*x,.755,-.5],elbow:1,n:[-.28*x,1,-.35*z]});
+   :{h:[lerp(h[0],tx,.55),1.12,lerp(h[2],tz,.55)],d:[.75*x,wide?.35:.5,-.75*run],
+   fa:lerp(impact[3],turn,.75),pf:.22+turn*.45,heel:.85,kn:.25,bend:.46,side:-.24,
+   p:[impact[0]+.06*x,.73,-.53],elbow:1,n:[-.28*x,1,-.35*z]});
  }else if(a==='back'){
   const y=clamp(h[1],.968,1.275);
   follow(.062,{h:[h[0]+.17*x,y,h[2]-.19],d:[.54*x,-.91,-.54],fa:.44,n:[x,.56,-1],elbow:.91});
@@ -1689,14 +1705,19 @@ function stroke(key,c,th,power=1){
   // Uncoil around the back leg, transfer onto the front foot, then roll
   // the wrists across the chest. Keep the hook above the line of a pull.
   const y=hook?1.395:slog?1.09:1.19;
+  // a pull or hook rocks back onto the back foot from the moment of contact (further on the hook), the body turning on
+  // round it to soak up the swing; the slog goes the other way, through onto the front foot
+  const back=u=>[lerp(impact[0],impact[10],u),impact[1]+.025*u,lerp(impact[2],impact[11],u)];
   follow(.055,{h:[h[0]-.32,lerp(h[1],y,.37),h[2]-.18],d:[-1,hook?.27:slog?-.45:-.17,-.37],
-   fa:slog?1.08:1.5,pf:slog?.86:1.21,heel:.26,n:[-.29,-.75,-.02],elbow:.61});
+   fa:slog?1.08:1.5,pf:slog?.86:1.21,heel:.26,n:[-.29,-.75,-.02],elbow:.61,...slog?{}:{p:back(hook?.3:.2)}});
   follow(.125,{h:[-.44,y,-.45],d:[-1,slog?.38:hook?.03:-.2,.34],n:[.17,-1,.09],
-   fa:1.78,pf:1.32,heel:.38,bend:.11,p:[-.03,.886,slog?-.34:-.045],elbow:.37});
-  // the finish wraps the bat round the front shoulder, pivoted on the back foot with the chest turned past square
-  finish=follow(.287,{p:[-.09,.905,slog?-.315:-.09],h:slog?[-.42,1.36,-.5]:[-.3,hook?1.5:1.4,-.05],
-   d:slog?[-.6,1.1,.5]:[.12,hook?.62:.4,.9],n:[.8,-.3,-.3],fa:2.1,pf:1.55,heel:.6,
-   bend:.095,side:hook?.11:0,elbow:.08});
+   fa:hook?1.9:1.78,pf:1.32,heel:.38,bend:hook?.02:.11,p:slog?[-.03,.886,-.34]:back(hook?.55:.38),elbow:.45});
+  finish=follow(.287,{p:slog?[-.09,.905,-.315]:back(hook?.75:.5),h:slog?[-.42,1.36,-.5]:[-.3,hook?1.5:1.4,-.05],
+   d:slog?[-.6,1.1,.5]:[.12,hook?.62:.4,.9],n:[.8,-.3,-.3],fa:hook?2.3:2.1,pf:hook?1.7:1.55,heel:.6,
+   bend:hook?0:.095,side:hook?.11:0,elbow:slog?.08:.55});
+  // the bat finishes over the front shoulder with the hands in front of the chest at chin height and both elbows
+  // bent near a right angle, as a real shoulder and elbow allow (no arm folded flat or twisted behind the back)
+  if(!slog)overShoulder(finish,hook?.08:0);
  }else if(a==='sweep'){
   // Sweep flat in front of the knee. Only the slog sweep opens the face
   // and climbs into a full wrap around the lead shoulder.
@@ -1720,7 +1741,7 @@ function stroke(key,c,th,power=1){
    // the slash ride up and finish high over the off side instead
    follow(.12,{h:[.7,loft?y+.1:y-.06,-.3],d:[.85,loft?.45:-.25,-.45],fa:.42,pf:.35,
     bend:.24,heel:.16,n:[.3,loft?.5:-.9,.2],elbow:.32});
-   finish=follow(.27,{p:[.09,.9,.1],fa:.62,pf:.5,bend:.26,heel:.3,side:-.06,
+   finish=follow(.27,{p:[lerp(impact[0],impact[10],.2),.91,lerp(impact[2],impact[11],.2)],fa:.62,pf:.5,bend:.26,heel:.3,side:-.06,
     h:loft?[.55,upper?1.58:1.5,-.2]:[.66,1.2,-.16],d:loft?[.5,upper?1.2:.9,.55]:[.78,-.08,.62],
     n:loft?[.6,-.3,-.7]:[.2,-1,.25],elbow:.22});
   }
