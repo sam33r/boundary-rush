@@ -1649,7 +1649,7 @@ function stroke(key,c,th,power=1){
   const across=clamp(.32*line,.025,.19);
   wind=PZ({p:[across*.72,.92,.21],fa:-.21,pf:.06,bend:.22,bf:[across,.43,-.14],ff:[-.04,-.2,.49],fl:.047,
    h:[.47,1.42,.04],d:nrm([.37,.84,.59]),n:[.71,.02,-.65],elbow:.66});
-  impact=PZ({p:[across,.9-.135*clamp(1-c[1],0,.5),.18],fa:late?-.19:.065,pf:.23,bend:.26,side:-.07-.26*clamp(1-c[1],0,.5),
+  impact=PZ({p:[across,.9-.135*clamp(1-c[1],0,.5),.18],fa:ramp?-.19:late?.02:.065,pf:.23,bend:.26,side:-.07-.26*clamp(1-c[1],0,.5),
    ff:[-.07,-.2,.62],bf:[across,.43,-.14],n:[x,ramp?.95:loft?.56:-.14,z],elbow:.66});
   blade=[late?.58:.39,loft?clamp((c[1]-1.21)*1.3,-.52,.38):clamp((c[1]-1.32)*1.37,-1.35,-.11),late?-.58:-.92];break
  }
@@ -1691,9 +1691,9 @@ function stroke(key,c,th,power=1){
   // the full flowing finish, the bat wrapped over the front shoulder with the chest open to the bowler.
   // A ground drive is checked: the bat goes on only a little past the ball, out towards the target and up at
   // about 30 degrees, and the batter holds that shape, head over a deep front knee, the back leg stretched long.
-  finish=follow(loft?.3:.2,loft?{h:[-.03+.16*x,1.47,-.44],d:[-.28+.3*x,.5,.84],
-   fa:turn+.3,pf:.3+turn*.55,heel:.85,kn:.12,bend:.2,side:-.12,p:[impact[0]+.07*x,.81,-.43],elbow:.55,n:[.9,0,-.3]}
-   :{h:[lerp(h[0],tx,.55),1.12,lerp(h[2],tz,.55)],d:[.75*x,wide?.35:.5,-.75*run],
+  finish=follow(loft?.3:.2,loft?{h:[lerp(h[0],tx,.6),1.68,lerp(h[2],tz,.6)],d:[-.28+.3*x,.5,.84],
+   fa:turn+.3,pf:.3+turn*.55,heel:.85,kn:.12,bend:.2,side:-.12,p:[impact[0]+.07*x,.81,-.43],elbow:.12,n:[.9,0,-.3]}
+   :{h:[tx,1.27,tz],d:[.75*x,wide?.35:.5,-.75*run],
    fa:lerp(impact[3],turn,.75),pf:.22+turn*.45,heel:.85,kn:.25,bend:.46,side:-.24,
    p:[impact[0]+.06*x,.73,-.53],elbow:1,n:[-.28*x,1,-.35*z]});
  }else if(a==='back'){
@@ -1709,11 +1709,11 @@ function stroke(key,c,th,power=1){
   // round it to soak up the swing; the slog goes the other way, through onto the front foot
   const back=u=>[lerp(impact[0],impact[10],u),impact[1]+.025*u,lerp(impact[2],impact[11],u)];
   follow(.055,{h:[h[0]-.32,lerp(h[1],y,.37),h[2]-.18],d:[-1,hook?.27:slog?-.45:-.17,-.37],
-   fa:slog?1.08:1.5,pf:slog?.86:1.21,heel:.26,n:[-.29,-.75,-.02],elbow:.61,...slog?{}:{p:back(hook?.3:.2)}});
+   fa:slog?1.08:hook?1.65:1.5,pf:slog?.86:hook?1.32:1.21,heel:.26,n:[-.29,-.75,-.02],elbow:.61,...slog?{}:{p:back(hook?.3:.2)},...hook?{fl:.05}:{}});
   follow(.125,{h:[-.44,y,-.45],d:[-1,slog?.38:hook?.03:-.2,.34],n:[.17,-1,.09],
-   fa:hook?1.9:1.78,pf:1.32,heel:.38,bend:hook?.02:.11,p:slog?[-.03,.886,-.34]:back(hook?.55:.38),elbow:.45});
+   fa:hook?2.2:1.78,pf:hook?1.5:1.32,heel:.38,bend:hook?.02:.11,p:slog?[-.03,.886,-.34]:back(hook?.55:.38),elbow:.45,fl:hook?.13:0});
   finish=follow(.287,{p:slog?[-.09,.905,-.315]:back(hook?.75:.5),h:slog?[-.42,1.36,-.5]:[-.3,hook?1.5:1.4,-.05],
-   d:slog?[-.6,1.1,.5]:[.12,hook?.62:.4,.9],n:[.8,-.3,-.3],fa:hook?2.3:2.1,pf:hook?1.7:1.55,heel:.6,
+   d:slog?[-.6,1.1,.5]:[.12,hook?.62:.4,.9],n:[.8,-.3,-.3],fa:hook?2.6:2.1,pf:hook?1.9:1.55,heel:.6,fl:hook?.09:0,
    bend:hook?0:.095,side:hook?.11:0,elbow:slog?.08:.55});
   // the bat finishes over the front shoulder with the hands in front of the chest at chin height and both elbows
   // bent near a right angle, as a real shoulder and elbow allow (no arm folded flat or twisted behind the back)
@@ -1732,8 +1732,8 @@ function stroke(key,c,th,power=1){
   // the off side then folds up beyond the front shoulder.
   const upper=key==='upper',y=clamp(h[1],.92,1.35);
   follow(.05,{h:[h[0]+.205,y+(loft?.045:-.085),h[2]-.13],d:[.2,loft?.39:-.53,-1],
-   fa:late?-.09:.36,bend:.27,n:[.62,loft?.72:-.75,.13],elbow:.58});
-  if(late){
+   fa:ramp?-.09:.36,bend:.27,n:[.62,loft?.72:-.75,.13],elbow:.58});
+  if(ramp){
    finish=follow(.184,{fa:.08,pf:.21,bend:.28,h:[.714,y-.185,-.16],d:[.65,-.79,-.6],
     n:[.51,.24,.56],elbow:.21});
   }else{
@@ -1835,7 +1835,8 @@ function swingKeys(plan,start,tc,S,plain,bodyClip){
  // Release tension in the shoulders while watching the shot, then lower the
  // blade outside the pads. A held duplicate pose used to freeze the entire body.
  const t=keys[keys.length-1].t,relax=PZ({bend:finish[4]+.045,fa:finish[3]*.96},finish);
- if(!S.def&&!plain)carryFace(relax,keys[keys.length-1].p);
+ // the bat stays where the stroke left it in the hands; only the arms drop a little as the shoulders relax
+ if(!S.def&&!plain)relax.set(keys[keys.length-1].p.subarray(15,24),15);
  relax[16]-=S.def?.018:.064;
  keys.push({t:t+.19,p:relax});
  const recovery=settleKeys(relax,t+.19);
@@ -1910,13 +1911,16 @@ function swingPath(body,tw,tc,tf,W,C,F,T,o){o=o||{};
  // a full backlift: the blade turns at least ~130 degrees on the way down, as in the measured drives
  if(!o.from||o.from.t<tw+.03)bW.a=Math.min(bW.a,-2.3);
  const D=Math.max(.05,tc-tw),A=Math.max(.05,tf-tc),hp=s=>.35*s+.65*s*s*(3-2*s),
-  kb=clamp(.95*2*Math.abs(bW.a)/D*A/Math.max(.2,Math.abs(bF.a)),1.3,4),kh=clamp(.35*Math.abs(hW.a)/D*A/Math.max(.15,Math.abs(hF.a)),1.2,3);
+  kh=2.8,hFa=hF.a<-1?hF.a+2*Math.PI:hF.a,fC=foreArm(C,v3(C,15),V());
  const at=(t,P)=>{let ha,hh,hl,ba,bh;
   if(t<=tc){const s=clamp((t-tw)/D,0,1),ph=hp(s),pb=s*s;
    ha=hW.a*(1-ph);hh=lerp(hW.h,hC.h,ph);hl=lerp(hW.L,hC.L,ph);ba=bW.a*(1-pb);bh=bW.h*(1-pb)}
-  else{const u=clamp((t-tc)/A,0,1),qh=1-Math.pow(1-u,kh),qb=1-Math.pow(1-u,kb);
-   ha=hF.a*qh;hh=lerp(hC.h,hF.h,qh);hl=lerp(hC.L,hF.L,qh);ba=bF.a*qb;bh=bF.h*qb}
-  _q.setFromAxisAngle(N,ha);_o.copy(refH).applyQuaternion(_q).multiplyScalar(hl).addScaledVector(N,hh).add(mid(P));setV(P,15,_o.toArray());
+  else{const u=clamp((t-tc)/A,0,1),qh=1-Math.pow(1-u,kh);ha=hFa*qh;hh=lerp(hC.h,hF.h,qh);hl=lerp(hC.L,hF.L,qh)}
+  const M=mid(P);_q.setFromAxisAngle(N,ha);_o.copy(refH).applyQuaternion(_q).multiplyScalar(hl).addScaledVector(N,hh).add(M);setV(P,15,_o.toArray());
+  /* After contact the wrists stay firm: the bat keeps the angle it had to the arms when it met the ball, and it is the
+   arms and the turning body that carry it on and soak up the swing (Sameer's notes; a wrist roll-over is rare). */
+  if(t>tc){_r.setFromUnitVectors(fC,foreArm(P,_o,_p));
+   setV(P,18,_o.copy(dC).applyQuaternion(_r).normalize().toArray());setV(P,21,_n.copy(nC).applyQuaternion(_r).toArray());return P}
   _q.setFromAxisAngle(N,ba);_p.copy(dC).applyQuaternion(_q);_o.copy(_p).addScaledVector(N,bh).normalize();setV(P,18,_o.toArray());
   // the face turns with the bat as one piece, with no roll of the wrists or forearms: it looks at the ground at the top
   // of the backlift, comes square into the ball and stays on the line of the swing into the finish
@@ -1945,6 +1949,10 @@ function carryFace(P,F){const a=V().fromArray(F,18).normalize(),b=V().fromArray(
  setV(P,21,n.toArray());return P}
 /* After the stroke: hold the finish for a beat, then let the bat come down, stand up tall over the feet the stroke left
  behind (no sliding), and finally ground the bat beside the front foot and watch the ball. */
+// direction of the front forearm (elbow to glove) for pose P with the hands at H, solved as applyRig does
+function foreArm(P,H,out){shoulders(P);const h=V().copy(H).sub(J.sF).clampLength(0,.682).add(J.sF),e=V(),g=V(),turn=P[3];
+ ik(J.sF,h,.35,.34,V().copy(J.sF).add(V(-.41*Math.sin(turn),-.46+1.21*P[26],-.74*Math.cos(turn)-.21)),e,g);
+ return out.subVectors(g,e).normalize()}
 function settleFrom(F,stage){const Q=Float32Array.from(F),fx=F[7],fz=F[8],bx=F[10],bz=F[11],st=Math.hypot(fx-bx,fz-bz);
  Q[0]=lerp(F[0],(fx+bx)/2,.6);Q[2]=lerp(F[2],(fz+bz)/2,.7);Q[1]=.94-.1*clamp(st-.45,0,1);
  Q[3]=F[3]*(stage?.15:.35);Q[6]=F[6]*(stage?.2:.4);Q[4]=stage?.1:.16;Q[5]=0;Q[13]=0;Q[14]=0;Q[24]=0;Q[25]=0;Q[26]=0;Q[27]=0;Q[28]=0;
