@@ -395,6 +395,7 @@ body.bowlm #pad,body.bowlm #hint,body.bowlm #tbar,body.bowlm #runbtn,body.bowlm 
 .pl strong{font:800 24px 'Barlow Condensed',sans-serif}.pl strong small{display:inline;font:600 13px Barlow,sans-serif}
 .obfield{margin:10px 0 14px;background:rgba(0,0,0,.18);border-radius:14px;padding:6px}.obfield p{margin:2px 4px 0;font-size:13px;font-weight:600;color:rgba(255,255,255,.8)}.obfield svg{display:block;width:100%;max-height:min(34vh,300px)}
 .cond{margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.08);font-size:13.5px;line-height:1.35;text-align:left}.cond b{color:var(--gold)}
+.cond.scout{border:1px solid rgba(111,182,255,.45);margin-top:10px}.cond.scout b{color:#8fc4ff}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 2px}
 .mc{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px 10px;border:2px solid rgba(255,210,63,.6);border-radius:14px;background:rgba(255,210,63,.1);color:#fff;text-align:left;font-family:Barlow,sans-serif}
 .mc b{font-size:17px;line-height:1.05}.mc span{font-size:13px;font-weight:600;color:rgba(255,255,255,.82);line-height:1.25}
@@ -589,6 +590,7 @@ body,.ov{font-family:Barlow,Arial,sans-serif}
     <p><b>Reading the bowler.</b> Variations give themselves away: the slower ball comes with a dragged arm, the bouncer with a higher leap, the yorker with a long low stride, the googly from over the top. Watch the seam too, and learn each bowler's habit, shown between overs. On Beginner and Easy the variation is named as he lets go.</p>
     <p><b>Pitch and conditions</b> change every match: a green seamer helps the quicks, a dusty turner the spinners, overcast skies bring swing and dew makes the ball skid on and slip from hands.</p>
     <p><b>Bowl mode.</b> Defend a total. Pick a delivery, tap the pitch where it should land, press Bowl and tap as the needle crosses the green. Miss the green and it strays; tap in the red ends and you overstep for a no-ball, and so does never tapping at all. Change bowler at the start of an over and the field any time. Space bowls and releases.</p>
+    <p><b>Their captain scouts you.</b> When you bat, the other captain watches where each batter scores. Keep hitting the same area and he moves a fielder there between overs, on the rope if you've been finding boundaries and on the ring if it's ones and twos. The end-of-over card says who moved and why, and the field map shows it. Mix up your shots and he loses the scent. He doesn't scout on Beginner or in the nets.</p>
     <p><b>Super over.</b> A tied match goes to a super over: one over, two wickets, and you chase what they made.</p>
     <p id="keysP">Keys: arrows and W A S D hit, space defends, Z X C V move, R runs, P pauses.</p>
   </div>
@@ -623,6 +625,7 @@ body,.ov{font-family:Barlow,Arial,sans-serif}
   <div id="obBats" class="obats"></div>
   <p class="lbl" id="obBL">Next over</p>
   <div id="obBowl" class="obowl"></div>
+  <p class="cond scout" id="obScout" hidden></p>
   <p class="lbl" id="obFL" hidden>Set your field</p>
   <div id="obFP" class="fpre" hidden></div>
   <div class="obfield"><p id="obFname"></p><div id="obField"></div><p class="fhint" id="obFH" hidden>Tap a fielder, then tap where he should stand.</p></div>
@@ -2105,7 +2108,8 @@ function drawMap(){
    boxes.push([x0,y0,w,h]);txt=`<text x="${(x+dx).toFixed(1)}" y="${(z+dy).toFixed(1)}" text-anchor="${anc}" font-size="6.2" fill="#fff" font-weight="600">${lab}</text>`;break}
   return`<circle cx="${x.toFixed(1)}" cy="${z.toFixed(1)}" r="2.2" fill="#ff7a1a" stroke="#fff" stroke-width=".6"/>${txt}`}).join('');
  const offX=MX(hand*44),pr=MRZ(-20.5,.5);
- $('fsvg').innerHTML=`<svg viewBox="-68 -78 136 144" role="img" aria-label="Field placement map"><circle cx="0" cy="${FCZ}" r="${R}" fill="#2a7d36" stroke="#ff3d8b" stroke-width="1.2"/><circle cx="0" cy="${FCZ}" r="27" fill="none" stroke="rgba(255,255,255,.5)" stroke-dasharray="2 2" stroke-width=".6"/><rect x="-1.6" y="${pr[0]}" width="3.2" height="21" fill="#a88f5c"/><circle cx="${MX(hand*-.3).toFixed(2)}" cy="${MZ(-1.3)}" r="2" fill="#6fb6ff" stroke="#fff" stroke-width=".6"/><circle cx="${MX(B.arm*.3).toFixed(2)}" cy="${MZ(-18)}" r="2" fill="#ff7a1a" stroke="#fff" stroke-width=".6"/>${dots}<text x="${offX}" y="62" text-anchor="middle" font-size="7" fill="rgba(255,255,255,.75)" font-weight="700">Off side</text><text x="${-offX}" y="62" text-anchor="middle" font-size="7" fill="rgba(255,255,255,.75)" font-weight="700">Leg side</text></svg>`;
+ const sv=scoutSvg();
+ $('fsvg').innerHTML=`<svg viewBox="-68 -78 136 144" role="img" aria-label="Field placement map"><circle cx="0" cy="${FCZ}" r="${R}" fill="#2a7d36" stroke="#ff3d8b" stroke-width="1.2"/><circle cx="0" cy="${FCZ}" r="27" fill="none" stroke="rgba(255,255,255,.5)" stroke-dasharray="2 2" stroke-width=".6"/><rect x="-1.6" y="${pr[0]}" width="3.2" height="21" fill="#a88f5c"/><circle cx="${MX(hand*-.3).toFixed(2)}" cy="${MZ(-1.3)}" r="2" fill="#6fb6ff" stroke="#fff" stroke-width=".6"/><circle cx="${MX(B.arm*.3).toFixed(2)}" cy="${MZ(-18)}" r="2" fill="#ff7a1a" stroke="#fff" stroke-width=".6"/>${sv}${dots}<text x="${offX}" y="62" text-anchor="middle" font-size="7" fill="rgba(255,255,255,.75)" font-weight="700">Off side</text><text x="${-offX}" y="62" text-anchor="middle" font-size="7" fill="rgba(255,255,255,.75)" font-weight="700">Leg side</text></svg>`;
  drawMini();
  $('fname').textContent=FIELDS[fieldKey].n+' · '+FIELDS[fieldKey].ps.filter(p=>Math.hypot(p[1],p[2]-FCZ)>45).length+' on the boundary';
 }
@@ -2132,6 +2136,67 @@ function chooseField(){const left=maxB-balls,pp=!nets()&&!GM&&Math.floor(balls/6
  if(nets())rate=Math.random()<.5?1.2:1.7;else if(chasing)rate=left>0?(target-runs)/left:1;else rate=balls/maxB>.6?1.7:1.2;
  if(B.kind==='spin')return rate>1.5?'spin_defend':'spin_attack';
  return rate>1.6?'pace_death':balls<6?'pace_attack':rate<1.1?pick(['pace_attack','pace_bal']):'pace_bal'}
+
+/* ---------- scouting captain ----------
+ When you bat, the other captain watches where each batter scores. Runs are logged by zone; the log fades each over,
+ so a habit you stop showing is forgotten in about two overs. When one zone carries a big share of a batter's runs, he moves a fielder from where
+ that batter never hits to plug it: on the rope if the runs came in boundaries, on the ring if they came in ones and
+ twos. The end-of-over card says who moved and why, and the field map draws the move. Mixing your shots shakes him off. */
+const SZ=[['straight',0,'down the ground'],['cover',40,'through the covers'],['point',85,'square on the off side'],['third',135,'behind point'],
+ ['midwicket',-40,'through midwicket'],['square',-85,'square on the leg side'],['fine',-140,'fine on the leg side']];
+// per difficulty: runs a zone needs (after fading), its share of the runs, how many fielders he'll move in one over
+const SCOUT_DF=[null,{r:12,s:.5,n:1},{r:8,s:.4,n:1},{r:7,s:.36,n:2},{r:6,s:.33,n:2}];
+let SCOUT=null,SCOUTP=null;
+const scoutOn=()=>!BOWL&&!nets()&&!!SCOUT_DF[cfg.diff];
+// a spot's angle from the batter in right-hander terms (0 straight, + off side), and the zone it falls in
+const angOf=(x,z)=>Math.atan2(x,-(z+1.3))*180/Math.PI;
+function zoneOf(a){let best=SZ[0],bd=1e9;for(const q of SZ){const d=Math.abs(((a-q[1])%360+540)%360-180);if(d<bd){bd=d;best=q}}return best}
+// log a scoring stroke against the batter who played it (called from finish, while H still holds the ball's path)
+function scoutLog(e,r){try{scoutAdd(e,r)}catch(_){}}
+function scoutAdd(e,r){if(!e||!H||!H.tr||!H.tr.length)return;const tr=H.tr;let p=tr[tr.length-1];
+ for(const q of tr)if(Math.hypot(q.x,q.z+1.3)>10){p=q;break}
+ const k=zoneOf(angOf(p.x*hand,p.z))[0],S=e.sc||(e.sc={}),c=S[k]||(S[k]={r:0,big:0,k:{}});
+ c.r+=r;if(r>=4)c.big+=r;if(H.key)c.k[H.key]=(c.k[H.key]||0)+1}
+// distance from the batter, along angle A (radians), to a point rad metres from the middle of the ground
+function reach(A,rad){const c=(-1.3-FCZ)*Math.cos(A),k=-1.3-FCZ;return c+Math.sqrt(Math.max(0,c*c-k*k+rad*rad))}
+// never let scouting break an over: on any surprise, play the captain's usual field
+function scoutField(base){try{return scoutPlan(base)}catch(e){SCOUT=SCOUTP=null;return base}}
+function scoutPlan(base){SCOUTP=balls>0?SCOUT:null;SCOUT=null;if(!scoutOn()||!FIELDS[base])return base;const T=SCOUT_DF[cfg.diff];
+ // the striker's scoring counts in full and his partner's at half: the partner will face some of this over too
+ const st=striker(),ns=lineup[ends.bowl],Z={};let tot=0;
+ for(const[e,w]of[[st,1],[ns&&ns!==st&&!ns.out?ns:null,.5]]){if(!e||!e.sc)continue;
+  for(const k in e.sc){const c=e.sc[k],z=Z[k]||(Z[k]={r:0,big:0,k:{},by:{}});z.r+=c.r*w;z.big+=c.big*w;tot+=c.r*w;
+   for(const s in c.k)z.k[s]=(z.k[s]||0)+c.k[s]*w;z.by[e.p.name]=(z.by[e.p.name]||0)+c.r*w}}
+ // then fade everyone's log, so a habit he stops showing is forgotten in about two overs
+ for(const e of lineup)if(e&&e.sc)for(const k in e.sc){const c=e.sc[k];c.r*=.6;c.big*=.6;for(const s in c.k)c.k[s]*=.6}
+ const hot=Object.entries(Z).filter(([,z])=>z.r>=T.r&&z.r>=tot*T.s).sort((a,b)=>b[1].r-a[1].r).slice(0,T.n);
+ if(!hot.length)return base;
+ const ps=FIELDS[base].ps.map(p=>p.slice()),moves=[],moved=new Set(),runsAt=(x,z)=>{const q=Z[zoneOf(angOf(x,z))[0]];return q?q.r:0};
+ for(const[k,z]of hot){const zc=SZ.find(q=>q[0]===k),A=zc[1]*Math.PI/180;
+  const spot=deep=>{const d=reach(A,deep?55:22);return[Math.sin(A)*d,-1.3-Math.cos(A)*d]};
+  const covered=([x,z])=>ps.some(p=>Math.hypot(p[1]-x,p[2]-z)<10);
+  // boundaries want a man on the rope, ones and twos a man on the ring; if that spot is already filled try the other
+  let deep=z.big>=z.r*.5,to=spot(deep);if(covered(to)){deep=!deep;to=spot(deep);if(covered(to))continue}
+  const lim=outLimit(),outs=outCount(ps);let pickI=-1,best=1e9;
+  ps.forEach((p,i)=>{if(moved.has(i))return;const[,x,zz]=p;if(zoneOf(angOf(x,zz))[0]===k)return;
+   if(outs-(isOut(x,zz)?1:0)+(deep?1:0)>lim)return;// powerplay: no more than the allowed men outside the circle
+   const close=Math.hypot(x,zz+1.3)<12,v=runsAt(x,zz)+(close?2:0)+Math.hypot(x-to[0],zz-to[1])*.01;if(v<best){best=v;pickI=i}});
+  if(pickI<0)continue;
+  const[from,fx,fz]=ps[pickI],nm=posName(to[0],to[1]);ps[pickI]=[nm,to[0],to[1]];moved.add(pickI);
+  const who=Object.entries(z.by).sort((a,b)=>b[1]-a[1])[0][0],sk=Object.entries(z.k).sort((a,b)=>b[1]-a[1])[0];
+  moves.push({k,label:zc[2],from,to:nm,fx,fz,tx:to[0],tz:to[1],who,shot:sk&&SHOTS[sk[0]]?SHOTS[sk[0]].n:null})}
+ if(!moves.length)return base;
+ FIELDS.scout={n:FIELDS[base].n+', adjusted',ps};SCOUT={base,moves};return'scout'}
+// the scouted moves on the field map: a dashed line from where each man stood to where he went
+function scoutSvg(){try{return fieldKey==='scout'&&SCOUT?SCOUT.moves.map(m=>`<line x1="${MX(hand*m.fx).toFixed(1)}" y1="${MZ(m.fz).toFixed(1)}" x2="${MX(hand*m.tx).toFixed(1)}" y2="${MZ(m.tz).toFixed(1)}" stroke="#8fc4ff" stroke-width="1.1" stroke-dasharray="2.5 2"/><circle cx="${MX(hand*m.fx).toFixed(1)}" cy="${MZ(m.fz).toFixed(1)}" r="1.6" fill="none" stroke="#8fc4ff" stroke-width=".7"/>`).join(''):''}catch(_){return''}}
+function scoutText(){const now=SCOUT&&fieldKey==='scout'?SCOUT.moves:[],was=SCOUTP?SCOUTP.moves:[],out=[];
+ const what=m=>m.shot?m.shot.toLowerCase():`runs ${m.label}`;
+ for(const m of now){const w=was.find(q=>q.k===m.k);
+  out.push(w&&w.to===m.to?`${m.to[0].toUpperCase()+m.to.slice(1)} stays in place for ${surname(m.who)}'s ${what(m)}.`
+   :`${surname(m.who)} keeps ${m.shot?`playing the ${what(m)}`:`scoring ${m.label}`}, so ${m.from} moves to ${m.to}.`)}
+ const atCrease=n=>[striker(),lineup[ends.bowl]].some(e=>e&&!e.out&&e.p.name===n);
+ for(const w of was)if(!now.some(m=>m.k===w.k)&&atCrease(w.who))out.push(`You've mixed it up, so the man at ${w.to} goes back.`);
+ return out.join(' ')}
 
 /* ---------- deliveries ---------- */
 function adv(st,h){
@@ -2581,6 +2646,7 @@ function updUmp(dt){if(!ump0)return;ump0.t+=dt;const u=ump.userData,t=ump0.t,a=M
 function finish(o){
  let r=o.r||0,w=!!o.w,big=o.big,sub=o.sub||'',col=o.color,comm=o.comm;
  const nb=D&&D.nb,st=striker();
+ if(r>0&&!o.wide)scoutLog(st,r);
  if(w&&(freeHit||nb)&&o.how!=='runout'){w=false;big='Not out';sub=nb?'It was a no ball!':'Free hit, you survive';col='#ffd23f';comm='Lucky escape.'}
  if(o.wide&&!nb){
   extras+=1+r;runs+=1+r;umpSignal('wide');overLog.push('wd');ballLog.push('wd');
@@ -2770,7 +2836,7 @@ function prepOver(){
  else if(GM&&GM.kind!=='mix'&&(overIdx===0||GM.kind==='spin')){const P=ATTACK.filter(b=>b.kind===GM.kind&&(overIdx===0||b!==B));nb=GM.pick!=null?P[Math.floor(GM.pick*P.length)%P.length]:pick(P)}
  else if(FM)nb=aiPickBowler();
  else if(overIdx===0)nb=pick(ATTACK.filter(b=>b.kind==='pace'));else nb=Math.random()<.55?pick(pool.filter(b=>b.kind!==B.kind))||pick(pool):pick(pool);
- BW.prev=overIdx>0?B:null;BW.bpo=0;if(BOWL&&!FM){const ok=ATTACK.filter(b=>b!==BW.prev&&oversBy(b)<quota()).sort((a,b)=>oversBy(a)-oversBy(b)||b.bowlR-a.bowlR);if(ok.length&&!ok.includes(nb))nb=ok[0]}B=nb;setField(BOWL&&overIdx>0&&FIELDS[fieldKey]&&outCount(FIELDS[fieldKey].ps)<=outLimit()?fieldKey:chooseField(),false);if(bowler.userData.skinM)bowler.userData.skinM.color.setHex(B.skin);if(FM)fmAssignField()}
+ BW.prev=overIdx>0?B:null;BW.bpo=0;if(BOWL&&!FM){const ok=ATTACK.filter(b=>b!==BW.prev&&oversBy(b)<quota()).sort((a,b)=>oversBy(a)-oversBy(b)||b.bowlR-a.bowlR);if(ok.length&&!ok.includes(nb))nb=ok[0]}B=nb;setField(BOWL&&overIdx>0&&FIELDS[fieldKey]&&outCount(FIELDS[fieldKey].ps)<=outLimit()?fieldKey:scoutField(chooseField()),false);if(bowler.userData.skinM)bowler.userData.skinM.color.setHex(B.skin);if(FM)fmAssignField()}
 function saveCfg(){store.cfg=cfg;save()}
 function startGame(gm){
  clearReplay();fxQ.length=0;slow=celT=celB=nsCel=0;ts=1;NXT=ump0=null;runAnim(ump,0,0);
@@ -2856,6 +2922,7 @@ function overBreak(){const log=overLog.slice(),ov=balls/6,left=maxB-balls;if(B&&
  $('obBats').innerHTML=pl(striker())+pl(lineup[ends.bowl]&&!lineup[ends.bowl].out?lineup[ends.bowl]:null);
  const f=B.figs||{b:0,r:0,w:0};$('obBowl').innerHTML=`${face(B,56,'bowl')}<div><b>${B.name}</b><small>${B.style[0].toUpperCase()+B.style.slice(1)} · ${f.b?`${f.b/6|0}.${f.b%6}-${f.r}-${f.w}`:'yet to bowl'}</small><em>${B.babN} · ${B.babD}</em>${habitOn(B)?`<em class="habit">Habit: ${B.habit.n}</em>`:''}</div>`;
  $('obCond').innerHTML=`<b>${condText()}</b> · ${condDesc()}`;
+ {let t='';try{t=scoutText()}catch(_){}$('obScout').hidden=!t;if(t)$('obScout').innerHTML=`<b>Their captain's scouting:</b> ${t}`}
  $('obBowl').className='obowl';$('obPM').hidden=true;$('obBL').textContent='Next over';$('obFL').hidden=$('obFP').hidden=$('obFH').hidden=true;$('obGo').textContent='Bowl the next over';$('obField').classList.remove('fsvg2');
  drawMap();$('obField').innerHTML=$('fsvg').innerHTML;$('obFname').textContent=$('fname').textContent;
  if(BOWL)capFill(false);

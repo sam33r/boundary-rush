@@ -2,7 +2,7 @@
 
 A 3D night-cricket batting game for phones and desktop, built with three.js in a single HTML page.
 
-Play a league as a franchise owner, single matches against any opponent, quick chases, defend-a-total bowling, daily challenges, last-over scenarios and endless nets. Bat with slingshot or swipe controls, read the bowler's variations, and play through changing pitches and conditions, with super overs for ties.
+Play a league as a franchise owner, single matches against any opponent, quick chases, defend-a-total bowling, daily challenges, last-over scenarios and endless nets. Bat with slingshot or swipe controls, read the bowler's variations, and play through changing pitches and conditions, with super overs for ties. When you bat, the other captain scouts where each batter scores and moves fielders to plug your favourite areas, so mixing your shots pays.
 
 ## Run it locally
 
