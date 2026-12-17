@@ -1483,6 +1483,7 @@ function overShoulder(F,hi){shoulders(F);const s=V().subVectors(J.sF,J.sB).norma
   m=V().addVectors(J.sF,J.sB).multiplyScalar(.5);
  setV(F,15,m.clone().addScaledVector(f,.43).addScaledVector(s,.04).add(V(0,hi-.07,0)).toArray());
  setV(F,18,V().addScaledVector(s,.6).addScaledVector(f,-.5).add(V(0,.35+2*hi,0)).normalize().toArray())}
+const TOP_GRIP=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
 function applyRig(Q,ox,oz,wph,wa,tq){
  const r=rig;r.root.position.set(ox,0,oz);
  r.pelvis.position.set(Q[0],Q[1],Q[2]);r.pelvis.rotation.set(0,Q[6]+PI2,0);
@@ -1517,7 +1518,9 @@ function applyRig(Q,ox,oz,wph,wa,tq){
   J.H1.sub(J.sF).clampLength(0,.682).add(J.sF);
   J.H1.addScaledVector(d,.13).sub(J.sB).clampLength(0,.682).add(J.sB).addScaledVector(d,-.13)
  }
- r.glF.quaternion.copy(r.bat.quaternion);r.glB.quaternion.copy(r.bat.quaternion);
+ // A real grip: the two hands come at the handle from opposite sides, so the top hand's fingers wrap round the far
+ // side of the handle from the bottom hand's (the back of the top hand faces the way the face does)
+ r.glF.quaternion.copy(r.bat.quaternion).multiply(TOP_GRIP);r.glB.quaternion.copy(r.bat.quaternion);
  r.bat.position.copy(J.H1);J.H2.copy(J.H1).addScaledVector(d,.13);
  // Lead with the front elbow, then fold it as the shoulders rotate.
  const turn=Q[3],lead=Q[26];
