@@ -43,3 +43,13 @@ its line: the hook at the body, the cuts and upper cut outside off).
 ## One kind of batter
 
 `--batter <type>` measures one of the game's squad types instead of the neutral batter: `anc` (anchor), `hit` (power hitter), `str` (stroke-maker), `acc` (accumulator), `fin` (finisher), `wk` and `wkh` (keeper-batters), `ar` (all-rounder) or `tail`. It uses that type's ratings and its strong and weak shots, with no signature ability. A batter type is balanced when no single stroke comes close to the best stroke per delivery.
+
+## Bowled check
+
+`node bowl.js` compares how each side's batters get out, delivery by delivery: you batting against the computer's
+bowling (a sensible stroke for the ball's length and line, at the same timing spread), and the computer's batter
+(`aiPlan`) against a human-like bowler who aims each delivery's default mark and hits the green on the meter about
+60% of the time. It prints runs, outs and bowled per ball, how batters were out, contact quality, and how often a ball
+heading for the stumps was missed. Options: `--n`, `--diff`, `--sigma`, `--side human|ai|both`, `--at <balls bowled>`
+(12 for the powerplay, 110 for the death), `--line stumps`, `--patch`. Real T20 for comparison (IPL 2008 to 2025):
+a wicket about every 19 to 20 balls, bowled 17% of dismissals (about 1 ball in 110), caught 63%.
