@@ -1790,7 +1790,7 @@ function stroke(key,c,th,power=1){
  // contact, then the cut sweeps up to a toe-up finish beside the head
  // while the late cut guides short and low towards third man.
  let path=null;
- if(key==='cut'||key==='latecut'||key==='upper'){
+ if(key==='cut'||key==='latecut'||key==='upper'||key==='sweep'||key==='slogsweep'||key==='pull'||key==='hook'){
   const ih=[impact[15],impact[16],impact[17]],id=key==='cut'?[.62,-.72,-.25]:[.65,-.7,-.1],inn=[impact[21],impact[22],impact[23]];
   path=key==='cut'?[
    {dt:-.205,h:[.38,1.32,.12],d:[.15,.95,.2],n:[.65,.05,-.75]},
@@ -1803,6 +1803,22 @@ function stroke(key,c,th,power=1){
    {dt:0,h:ih,d:id,n:[.45,.05,-.89]},
    {dt:.08,h:[.58,1.03,.08],d:[.85,-.35,.1],n:[.45,.05,-.89]},
    {dt:.27,h:[.52,1.02,.06],d:[.8,-.25,.2],n:[.45,.05,-.89]}];
+  // Sweep/pull/hook family explicit keys: blade stays roughly orthogonal
+  // to a front-facing face (toward the bowler), never face-up to the sky.
+  if(key==='sweep'||key==='slogsweep'||key==='pull'||key==='hook'){
+   const fn2=key==='slogsweep'?[-.25,.15,-.95]:[-.18,.05,-.98];
+   const K={
+    sweep:[[.4,1.1,0],[.3,.85,.4],[.35,.8,-.3],[-.55,.2,-.15],[-.95,-.25,-.15],[-.3,.75,-.35],[-.95,.1,.2],[-.45,.85,-.2],[-.8,.35,.45]],
+    slogsweep:[[.4,1.15,0],[.3,.85,.4],[.3,.85,-.3],[-.55,.4,-.15],[-.9,.15,-.2],[-.35,1.05,-.3],[-.85,.5,.2],[-.45,1.25,-.15],[-.55,.8,.35]],
+    pull:[[.5,1.35,-.05],[.4,.85,.3],[.35,1.3,-.2],[-.55,.55,-.15],[-.95,.05,-.25],[-.35,1.3,-.3],[-.9,.25,.25],[-.3,1.4,-.05],[-.6,.65,.45]],
+    hook:[[.5,1.45,-.05],[.4,.85,.3],[.35,1.42,-.2],[-.55,.6,-.15],[-.9,.3,-.25],[-.35,1.45,-.3],[-.85,.5,.25],[-.3,1.5,-.05],[-.5,.8,.3]]}[key];
+   path=[
+    {dt:-.205,h:K[0],d:K[1],n:fn2},
+    {dt:-.09,h:K[2],d:K[3],n:fn2},
+    {dt:0,h:ih,d:K[4],n:fn2},
+    {dt:.08,h:K[5],d:K[6],n:fn2},
+    {dt:.27,h:K[7],d:K[8],n:fn2}];
+  }
   if(key==='upper')path=[
    {dt:-.205,h:[.38,1.35,.1],d:[.15,.95,.3],n:[.6,.35,-.7]},
    {dt:-.09,h:[.5,1.38,0],d:[.45,.6,-.2],n:[.6,.35,-.7]},
@@ -1815,7 +1831,9 @@ function stroke(key,c,th,power=1){
   // face direction toward the ball/target, a plain hand/blade arc through
   // the authored wind/impact/finish poses, no wrist rotation.
   const ih=[impact[15],impact[16],impact[17]],id=[impact[18],impact[19],impact[20]];
-  const fn=[x,loft?.3:.05,z];
+  // Sweep/pull/hook family: front face points front, toward the bowler,
+  // not up at the sky or round to leg side.
+  const fn=(a==='sweep'||a==='pull'||key==='slogsweep')?[key==='slogsweep'?-.35:-.25,key==='slogsweep'?.15:.05,-.95]:[x,loft?.3:.05,z];
   const fh=[finish[15],finish[16],finish[17]],fd=[finish[18],finish[19],finish[20]];
   path=[
    {dt:-.205,h:[wind[15],wind[16],wind[17]],d:a==='drive'?[.3,.85,.45]:[wind[18],wind[19],wind[20]],n:fn},
