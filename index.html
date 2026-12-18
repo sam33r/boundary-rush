@@ -1769,6 +1769,20 @@ function stroke(key,c,th,power=1){
   impact[28]=.19;
   for(const k of after)k.p[28]=roll*clamp(k.dt/.14,0,1)
  }
+ // Body tuning from CricShot10k mocap (Dec 2026), bat channels frozen:
+ // drives/flick/defence sit in a deep squat (pelvis .79, front knee ~100)
+ // where mocap knees are 130-165 with trunk over the ball; pull/hook
+ // over-rotate to a locked front knee (173) where mocap stays ~135;
+ // sweep kneels deeper than the clips.
+ if(a==='drive'||a==='flick'){
+  impact[1]+=.06;impact[4]+=.05;
+  for(const k of after){k.p[1]+=.07;k.p[4]+=.04}
+ }else if(a==='pull'){
+  for(const k of after){k.p[3]=Math.min(k.p[3],hook?2.15:1.85);k.p[6]=Math.min(k.p[6],hook?1.55:1.3)}
+ }else if(a==='sweep'||a==='scoop'){
+  impact[1]+=.04;impact[4]-=.06;
+  for(const k of after){k.p[1]+=.04;k.p[4]-=.05}
+ }
  // Cut and late cut rebuilt from CricShot10k mocap (Dec 2026): the plane
  // interpolation whipped the blade through leg side on the downswing.
  // These two trace explicit hand/blade/face keys instead: backlift toe-up
@@ -1790,7 +1804,7 @@ function stroke(key,c,th,power=1){
    {dt:.08,h:[.58,1.03,.08],d:[.85,-.35,.1],n:[.45,.05,-.89]},
    {dt:.27,h:[.52,1.02,.06],d:[.8,-.25,.2],n:[.45,.05,-.89]}];
  }
- if(!path&&(a!=='drive'||slog)){
+ if(!path&&!S.def){
   // Same simple model as cut/late cut for every other shot: one constant
   // face direction toward the ball/target, a plain hand/blade arc through
   // the authored wind/impact/finish poses, no wrist rotation.
@@ -1798,10 +1812,9 @@ function stroke(key,c,th,power=1){
   const fn=[x,loft?.3:.05,z];
   const fh=[finish[15],finish[16],finish[17]],fd=[finish[18],finish[19],finish[20]];
   path=[
-   {dt:-.205,h:[wind[15],wind[16],wind[17]],d:[wind[18],wind[19],wind[20]],n:fn},
+   {dt:-.205,h:[wind[15],wind[16],wind[17]],d:a==='drive'?[.3,.85,.45]:[wind[18],wind[19],wind[20]],n:fn},
    {dt:0,h:ih,d:id,n:fn},
-   {dt:.1,h:ih.map((v,i)=>v+(fh[i]-v)*.55),d:id.map((v,i)=>v+(fd[i]-v)*.55),n:fn},
-   {dt:.27,h:fh,d:fd,n:fn}];
+   ...after.map(k=>({dt:k.dt,h:[k.p[15],k.p[16],k.p[17]],d:[k.p[18],k.p[19],k.p[20]],n:fn}))];
  }
  return {ready,wind,impact,after,finish,path,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0,roll:WROLL[key]||0,faceHold:a==='drive'&&!slog&&!S.def,faceBlend:a==='back'||a==='cut'||key==='slogsweep',bladeBlend:a==='back'||a==='cut'||a==='sweep'||a==='scoop',bladeTurn:late?.95:scoop?.8:a==='sweep'?1.7:a==='cut'?2:2.3}
 }
