@@ -1702,9 +1702,9 @@ function stroke(key,c,th,power=1){
    follow(.14,{h:[.50,1.14,-.66],d:[.55*x,-.30,.55*z],
     fa:lerp(impact[3],turnC,.65),pf:.60,heel:.60,bend:.50,side:-.30,
     p:[impact[0]+.03*x,.88,-.45],elbow:.80,n:[.21*x,1,.21*z]});
-   finish=follow(.27,{h:[.56,1.24,-.74],d:[.45*x,.62,.45*z],
+   finish=follow(.27,{h:[.58,1.28,-.74],d:[.55*x,.28,.55*z],
     fa:turnC,pf:.68,heel:.85,kn:.20,bend:.42,side:-.24,
-    p:[impact[0]+.05*x,.86,-.46],elbow:.65,n:[-.28*x,1,-.35*z]});
+    p:[impact[0]+.05*x,.86,-.46],elbow:.65,n:[.15*x,.9,.15*z]});
   }else{
   // The elbow leads a checked drive. Extend towards the target before the
   // wrists hinge. On a lofted shot the blade climbs past the gloves.
@@ -1794,7 +1794,7 @@ function stroke(key,c,th,power=1){
   impact[28]=.19;
   for(const k of after)k.p[28]=roll*clamp(k.dt/.14,0,1)
  }
- return {ready,wind,impact,after,finish,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0,roll:WROLL[key]||0,kh:key==='cdrive'?1.6:2.8}
+ return {ready,wind,impact,after,finish,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0,roll:WROLL[key]||0,kh:key==='cdrive'?1.6:2.8,finishBlend:key==='cdrive'?.8:0}
 }
 function gatherStroke(plan,amount){
  const {wind,impact}=plan,Q=lerpPose(new Float32Array(NP),wind,impact,amount);
@@ -1836,8 +1836,8 @@ function prepClip(plan,S,t){
  if(tw-clock>.16)keys.push({t:tw-.12,p:lerpPose(new Float32Array(NP),plan.ready,plan.wind,.55)});
  const W=tw>clock+.05?plan.wind:poseAt(clock,new Float32Array(NP));
  // check the swing about 45 ms out: by then a committed shot has taken over (play), so this only shows on a leave
- const stop=t-.045,arc=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:stop,kh:plan.kh}),
-  C=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:t-.03,kh:plan.kh}).pop();
+ const stop=t-.045,arc=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:stop,kh:plan.kh,finishBlend:plan.finishBlend}),
+  C=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:t-.03,kh:plan.kh,finishBlend:plan.finishBlend}).pop();
  // the pick-up already carries the face the way the swing will (pointing at the ground at the top)
  if(keys.length&&arc.length)carryFace(keys[0].p,arc[0].p);
  keys.push(...arc);if(C)keys.push({t:t+.01,p:C.p,hold:true});keys.push({t:t+.3,p:plan.wind,hold:true});
@@ -1861,7 +1861,7 @@ function swingKeys(plan,start,tc,S,plain,bodyClip){
  // on the measured clock: top of the backlift ~0.19 s before contact whenever the tap came, blended in from wherever the
  // bat already is
  if(!S.def&&!plain){const tf=keys[keys.length-1].t,body=bodyClip||{t0:start,base:P,keys:keys.slice()},tw=tc-downT(S),
-  arc=swingPath(body,tw,tc,tf,wind,impact,finish,plan.tgt,{from:{t:start,P:poseAt(start,new Float32Array(NP))},roll:plan.roll,kh:plan.kh});
+  arc=swingPath(body,tw,tc,tf,wind,impact,finish,plan.tgt,{from:{t:start,P:poseAt(start,new Float32Array(NP))},roll:plan.roll,kh:plan.kh,finishBlend:plan.finishBlend});
   keys.length=0;keys.push(...arc)}
  // Release tension in the shoulders while watching the shot, then lower the
  // blade outside the pads. A held duplicate pose used to freeze the entire body.
@@ -1931,7 +1931,7 @@ function swingPath(body,tw,tc,tf,W,C,F,T,o){o=o||{};
  // shoulder centre of a pose, the pivot of the arms
  const mid=P=>{shoulders(P);return V().addVectors(J.sF,J.sB).multiplyScalar(.5)};
  const split=(r,ref)=>{const h=r.dot(N),p=r.clone().addScaledVector(N,-h);return{L:p.length(),a:ang(ref,p),h}};
- const rC=v3(C,15).sub(mid(C)),refH=rC.clone().addScaledVector(N,-rC.dot(N)).normalize(),hC=split(rC,refH),
+ const nF=v3(F,21).normalize(),rC=v3(C,15).sub(mid(C)),refH=rC.clone().addScaledVector(N,-rC.dot(N)).normalize(),hC=split(rC,refH),
   hW=split(v3(W,15).sub(mid(W)),refH),hF=split(v3(F,15).sub(mid(F)),refH);
  // the blade comes down from behind (a negative angle) and goes on through the line (positive), however far it turns
  const wrap=(a,sg)=>a*sg<0?a+sg*2*Math.PI:a,bW={a:wrap(ang(dC,dW),-1),h:dW.dot(N)},bF={a:wrap(ang(dC,dF),1),h:dF.dot(N)},nC=v3(C,21),
@@ -1952,6 +1952,11 @@ function swingPath(body,tw,tc,tf,W,C,F,T,o){o=o||{};
    arms and the turning body that carry it on and soak up the swing (Sameer's notes; a wrist roll-over is rare). */
   if(t>tc){_r.setFromUnitVectors(fC,foreArm(P,_o,_p));
    _o.copy(dC).applyQuaternion(_r).normalize();_n.copy(nC).applyQuaternion(_r);
+   // A checked drive does not roll the bat over in the hands: blend the blade and face
+   // onto the authored finish pose instead of letting the turning forearm drag the toe
+   // back across the body (Sameer's note, Dec 2026).
+   if(o.finishBlend){const u=smooth(clamp((t-tc)/A,0,1))*o.finishBlend;
+    _o.lerp(dF,u).normalize();_n.lerp(nF,u).normalize()}
    // a rolling shot turns the face over on the bat's own axis in the first ~0.18 s after contact (closing it)
    if(o.roll)_n.applyAxisAngle(_o,-o.roll*smooth(clamp((t-tc)/.18,0,1)));
    setV(P,18,_o.toArray());setV(P,21,_n.toArray());return P}
