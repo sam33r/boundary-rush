@@ -1769,7 +1769,29 @@ function stroke(key,c,th,power=1){
   impact[28]=.19;
   for(const k of after)k.p[28]=roll*clamp(k.dt/.14,0,1)
  }
- return {ready,wind,impact,after,finish,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0,roll:WROLL[key]||0,faceHold:a==='drive'&&!slog&&!S.def,faceBlend:a==='back'||a==='cut'||key==='slogsweep',bladeBlend:a==='back'||a==='cut'||a==='sweep'||a==='scoop',bladeTurn:late?.95:scoop?.8:a==='sweep'?1.7:a==='cut'?2:2.3}
+ // Cut and late cut rebuilt from CricShot10k mocap (Dec 2026): the plane
+ // interpolation whipped the blade through leg side on the downswing.
+ // These two trace explicit hand/blade/face keys instead: backlift toe-up
+ // behind the head, hands punch out to the off side, blade angled down at
+ // contact, then the cut sweeps up to a toe-up finish beside the head
+ // while the late cut guides short and low towards third man.
+ let path=null;
+ if(key==='cut'||key==='latecut'){
+  const ih=[impact[15],impact[16],impact[17]],id=[impact[18],impact[19],impact[20]],inn=[impact[21],impact[22],impact[23]];
+  path=key==='cut'?[
+   {dt:-.205,h:[.38,1.32,.12],d:[.15,.92,.35],n:[.7,.1,-.7]},
+   {dt:-.09,h:[.5,1.3,-.02],d:[.55,.45,-.35],n:[.85,-.2,-.3]},
+   {dt:0,h:ih,d:id,n:inn},
+   {dt:.06,h:[.68,1.18,-.18],d:[.92,-.25,-.1],n:[.55,-.55,.55]},
+   {dt:.15,h:[.6,1.3,-.26],d:[.55,.55,.3],n:[.1,-.35,-.6]},
+   {dt:.27,h:[.42,1.38,-.28],d:[.05,.95,.25],n:[-.2,.1,-.95]}]:[
+   {dt:-.205,h:[.36,1.18,.1],d:[.25,.75,.6],n:[.7,0,-.7]},
+   {dt:-.09,h:[.44,1.16,.14],d:[.5,.15,-.2],n:[.85,-.1,-.2]},
+   {dt:0,h:ih,d:id,n:inn},
+   {dt:.07,h:[.6,1.02,.02],d:[.9,-.35,.15],n:[.35,-.35,.85]},
+   {dt:.24,h:[.5,1,-.02],d:[.88,-.15,.42],n:[-.3,-.8,.5]}];
+ }
+ return {ready,wind,impact,after,finish,path,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0,roll:WROLL[key]||0,faceHold:a==='drive'&&!slog&&!S.def,faceBlend:a==='back'||a==='cut'||key==='slogsweep',bladeBlend:a==='back'||a==='cut'||a==='sweep'||a==='scoop',bladeTurn:late?.95:scoop?.8:a==='sweep'?1.7:a==='cut'?2:2.3}
 }
 function gatherStroke(plan,amount){
  const {wind,impact}=plan,Q=lerpPose(new Float32Array(NP),wind,impact,amount);
@@ -1811,8 +1833,8 @@ function prepClip(plan,S,t){
  if(tw-clock>.16)keys.push({t:tw-.12,p:lerpPose(new Float32Array(NP),plan.ready,plan.wind,.55)});
  const W=tw>clock+.05?plan.wind:poseAt(clock,new Float32Array(NP));
  // check the swing about 45 ms out: by then a committed shot has taken over (play), so this only shows on a leave
- const stop=t-.045,arc=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:stop,faceHold:plan.faceHold,faceBlend:plan.faceBlend,bladeBlend:plan.bladeBlend,bladeTurn:plan.bladeTurn}),
-  C=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:t-.03,faceHold:plan.faceHold,faceBlend:plan.faceBlend,bladeBlend:plan.bladeBlend,bladeTurn:plan.bladeTurn}).pop();
+ const stop=t-.045,arc=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:stop,faceHold:plan.faceHold,faceBlend:plan.faceBlend,bladeBlend:plan.bladeBlend,bladeTurn:plan.bladeTurn,path:plan.path}),
+  C=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:t-.03,faceHold:plan.faceHold,faceBlend:plan.faceBlend,bladeBlend:plan.bladeBlend,bladeTurn:plan.bladeTurn,path:plan.path}).pop();
  // the pick-up already carries the face the way the swing will (pointing at the ground at the top)
  if(keys.length&&arc.length)carryFace(keys[0].p,arc[0].p);
  keys.push(...arc);if(C)keys.push({t:t+.01,p:C.p,hold:true});keys.push({t:t+.3,p:plan.wind,hold:true});
@@ -1836,7 +1858,7 @@ function swingKeys(plan,start,tc,S,plain,bodyClip){
  // on the measured clock: top of the backlift ~0.19 s before contact whenever the tap came, blended in from wherever the
  // bat already is
  if(!S.def&&!plain){const tf=keys[keys.length-1].t,body=bodyClip||{t0:start,base:P,keys:keys.slice()},tw=tc-downT(S),
-  arc=swingPath(body,tw,tc,tf,wind,impact,finish,plan.tgt,{from:{t:start,P:poseAt(start,new Float32Array(NP))},roll:plan.roll,faceHold:plan.faceHold,faceBlend:plan.faceBlend,bladeBlend:plan.bladeBlend,bladeTurn:plan.bladeTurn});
+  arc=swingPath(body,tw,tc,tf,wind,impact,finish,plan.tgt,{from:{t:start,P:poseAt(start,new Float32Array(NP))},roll:plan.roll,faceHold:plan.faceHold,faceBlend:plan.faceBlend,bladeBlend:plan.bladeBlend,bladeTurn:plan.bladeTurn,path:plan.path});
   keys.length=0;keys.push(...arc)}
  // Release tension in the shoulders while watching the shot, then lower the
  // blade outside the pads. A held duplicate pose used to freeze the entire body.
@@ -1923,6 +1945,19 @@ function swingPath(body,tw,tc,tf,W,C,F,T,o){o=o||{};
  const D=Math.max(.05,tc-tw),A=Math.max(.05,tf-tc),hp=s=>.35*s+.65*s*s*(3-2*s),
   kh=2.8,hFa=hF.a<-1?hF.a+2*Math.PI:hF.a,fC=foreArm(C,v3(C,15),V());
  const at=(t,P)=>{let ha,hh,hl,ba,bh;
+  if(o.path){const rel=t-tc,K=o.path;let i=0;
+   while(i<K.length-2&&rel>K[i+1].dt)i++;
+   const A=K[i],B=K[i+1],u=smooth(clamp((rel-A.dt)/Math.max(.01,B.dt-A.dt),0,1));
+   setV(P,15,[lerp(A.h[0],B.h[0],u),lerp(A.h[1],B.h[1],u),lerp(A.h[2],B.h[2],u)]);
+   _r.setFromUnitVectors(V().fromArray(A.d).normalize(),V().fromArray(B.d).normalize());
+   _q.identity().slerp(_r,u);
+   _o.fromArray(A.d).normalize().applyQuaternion(_q).normalize();
+   _n.fromArray(A.n).applyQuaternion(_q);
+   _n.addScaledVector(_o,-_n.dot(_o)).normalize();
+   _p.fromArray(B.n);_p.addScaledVector(_o,-_p.dot(_o));
+   if(_p.lengthSq()>.01){_p.normalize();
+    _n.applyAxisAngle(_o,Math.atan2(V().crossVectors(_n,_p).dot(_o),_n.dot(_p))*u)}
+   setV(P,18,_o.toArray());setV(P,21,_n.toArray());return P}
   if(t<=tc){const s=clamp((t-tw)/D,0,1),ph=hp(s),pb=s*s;
    ha=hW.a*(1-ph);hh=lerp(hW.h,hC.h,ph);hl=lerp(hW.L,hC.L,ph);ba=bW.a*(1-pb);bh=bW.h*(1-pb)}
   else{const u=clamp((t-tc)/A,0,1),qh=1-Math.pow(1-u,kh);ha=hFa*qh;hh=lerp(hC.h,hF.h,qh);hl=lerp(hC.L,hF.L,qh)}
