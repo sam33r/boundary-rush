@@ -1779,17 +1779,16 @@ function stroke(key,c,th,power=1){
  if(key==='cut'||key==='latecut'){
   const ih=[impact[15],impact[16],impact[17]],id=key==='cut'?[.62,-.72,-.25]:[.65,-.7,-.1],inn=[impact[21],impact[22],impact[23]];
   path=key==='cut'?[
-   {dt:-.205,h:[.38,1.32,.12],d:[.15,.92,.35],n:[.2,-.1,-.95]},
-   {dt:-.09,h:[.5,1.3,-.02],d:[.55,.45,-.35],n:[.45,-.2,-.85]},
-   {dt:0,h:ih,d:id,n:inn},
-   {dt:.06,h:[.68,1.18,-.18],d:[.92,-.25,-.1],n:[0.55,-0.55,0.55]},
-   {dt:.15,h:[.6,1.3,-.26],d:[.55,.55,.3],n:[0.1,-0.35,-0.6]},
-   {dt:.27,h:[.42,1.38,-.28],d:[.05,.95,.25],n:[-0.2,0.1,-0.95]}]:[
-   {dt:-.205,h:[.36,1.18,.1],d:[.25,.75,.6],n:[0.7,0.0,-0.7]},
-   {dt:-.09,h:[.44,1.16,.14],d:[.5,.15,-.2],n:[.45,-.2,-.85]},
-   {dt:0,h:ih,d:id,n:inn},
-   {dt:.07,h:[.6,1.02,.02],d:[.9,-.35,.15],n:[0.35,-0.35,0.85]},
-   {dt:.24,h:[.5,1,-.02],d:[.88,-.15,.42],n:[-0.3,-0.8,0.5]}];
+   {dt:-.205,h:[.38,1.32,.12],d:[.15,.95,.2],n:[.65,.05,-.75]},
+   {dt:-.09,h:[.5,1.28,-.02],d:[.5,.5,-.1],n:[.65,.05,-.75]},
+   {dt:0,h:ih,d:id,n:[.65,.05,-.75]},
+   {dt:.08,h:[.64,1.16,-.12],d:[.85,-.3,0],n:[.65,.05,-.75]},
+   {dt:.27,h:[.56,1.14,-.06],d:[.7,.1,.25],n:[.65,.05,-.75]}]:[
+   {dt:-.205,h:[.36,1.18,.1],d:[.25,.8,.45],n:[.45,.05,-.89]},
+   {dt:-.09,h:[.44,1.15,.14],d:[.5,.2,0],n:[.45,.05,-.89]},
+   {dt:0,h:ih,d:id,n:[.45,.05,-.89]},
+   {dt:.08,h:[.58,1.03,.08],d:[.85,-.35,.1],n:[.45,.05,-.89]},
+   {dt:.27,h:[.52,1.02,.06],d:[.8,-.25,.2],n:[.45,.05,-.89]}];
  }
  return {ready,wind,impact,after,finish,path,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0,roll:WROLL[key]||0,faceHold:a==='drive'&&!slog&&!S.def,faceBlend:a==='back'||a==='cut'||key==='slogsweep',bladeBlend:a==='back'||a==='cut'||a==='sweep'||a==='scoop',bladeTurn:late?.95:scoop?.8:a==='sweep'?1.7:a==='cut'?2:2.3}
 }
@@ -4021,29 +4020,17 @@ function shotLab(){
 #labI{font-weight:700;color:#ffd23f;font-size:16px}#labL{display:flex;flex-direction:column;gap:4px;max-height:28vh;overflow:auto}
 #labL div{display:flex;gap:6px;align-items:center;background:#1c1846;border-radius:8px;padding:4px 4px 4px 8px;font-size:13px}#labL div span{flex:1}#labL button{min-height:32px;padding:4px 10px}
 #labT{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:99;color:#fff;font:600 18px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
-#labT small{display:block;font-weight:400;font-size:14px;opacity:.85}
-#labE{display:flex;flex-direction:column;gap:6px;border-top:1px solid #5a52a8;padding-top:6px}#labE .sl{display:grid;grid-template-columns:1fr auto auto;gap:2px 6px;align-items:center;font-size:13px}
-#labE .sl input{grid-column:1/-1;width:100%;min-height:28px;padding:0;accent-color:#ffd23f}#labE .sl b{font-weight:600;color:#ffd23f;min-width:52px;text-align:right}#labE .sl button{min-height:28px;padding:2px 8px}
-#labE .sl.ed span{color:#ffd23f}#labK button{min-height:32px;padding:4px 10px;font-size:13px}#labF{flex:1;min-height:28px!important;padding:0!important;accent-color:#ffd23f}#labEm{font-size:13px;opacity:.85}`;document.head.appendChild(st);
+#labT small{display:block;font-weight:400;font-size:14px;opacity:.85}`;document.head.appendChild(st);
  const ui=document.createElement('div');ui.id='lab';
  ui.innerHTML=`<div id="labI" aria-live="off"></div>
  <div class="r"><select id="labS">${Object.keys(SHOTS).map(k=>`<option value="${k}">${SHOTS[k].n}</option>`).join('')}</select>
   <select id="labTap" style="flex:0 0 auto"><option value="early">Early tap</option><option value="ontime" selected>On-time tap</option><option value="late">Late tap</option></select></div>
  <div class="r"><button id="labPrev" aria-label="Back one frame">◀ 1</button><button id="labPlay">Pause</button><button id="labNext" aria-label="Forward one frame">1 ▶</button>
   <button data-sp="1">1×</button><button data-sp=".25" class="on">¼×</button><button data-sp=".1">⅒×</button></div>
- <div class="r"><input id="labF" type="range" min="0" max="${Math.round((T1-T0)*F)}" step="1" aria-label="Frame"></div>
  <div class="r">${Object.keys(CAMS).map((c,i)=>`<button data-cam="${c}"${i?'':' class="on"'}>${c[0].toUpperCase()+c.slice(1)}</button>`).join('')}</div>
  <div class="r"><input id="labN" placeholder="Note for this frame (what looks wrong)" enterkeyhint="done"><button id="labAdd">Add note</button></div>
  <div class="r"><button id="labShow">Notes (0)</button><button id="labCopy">Copy all notes</button><button id="labClear">Clear notes</button></div>
- <div id="labL" hidden></div><textarea id="labOut" hidden readonly></textarea>
- <div class="r"><button id="labEd">Edit pose</button><button id="labOrig" hidden>Show original</button></div>
- <div id="labE" hidden>
-  <div id="labEm"></div>
-  <div class="r"><select id="labPart"></select><select id="labBl" style="flex:0 0 auto" aria-label="Blend"></select></div>
-  <div id="labSl"></div>
-  <div class="r" id="labK"></div>
-  <div class="r"><button id="labEDel">Remove key here</button><button id="labECopy">Copy all edits</button><button id="labEClr">Clear this shot</button></div>
- </div>`;
+ <div id="labL" hidden></div><textarea id="labOut" hidden readonly></textarea>`;
  document.body.appendChild(ui);const lt=document.createElement('div');lt.id='labT';document.body.appendChild(lt);
  LAB={t:T0,sp:.25,run:true,cam:'side',key:'cdrive',tap:'ontime',wait:0};
  const build=()=>{const k=LAB.key,S=SHOTS[k],[cx,cy,deg]=CASES[k]||[.3,.5,0],c=[cx,cy,S.cz],th=deg*Math.PI/180;
@@ -4057,7 +4044,7 @@ function shotLab(){
  const sel=(q,a,v)=>ui.querySelectorAll(q).forEach(b=>b.classList.toggle('on',b.dataset[a]===v));
  $('labS').value=LAB.key;
  $('labS').onchange=e=>{LAB.key=e.target.value;build();LAB.t=T0};
- $('labTap').onchange=e=>{LAB.tap=e.target.value;build();LAB.t=T0;LAB.info=''};
+ $('labTap').onchange=e=>{LAB.tap=e.target.value;build();LAB.t=T0};
  $('labPlay').onclick=()=>{LAB.run=!LAB.run;$('labPlay').textContent=LAB.run?'Pause':'Play';if(LAB.run&&LAB.t>=T1)LAB.t=T0};
  const step=n=>{LAB.run=false;$('labPlay').textContent='Play';LAB.t=clamp((frameOf(LAB.t)+n)/F+T0,T0,T1)};
  $('labPrev').onclick=()=>step(-1);$('labNext').onclick=()=>step(1);
@@ -4089,102 +4076,10 @@ function shotLab(){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,fall);else fall()};
  $('labClear').onclick=()=>{if(notes.length&&confirm(`Delete all ${notes.length} notes?`)){notes=[];$('labOut').hidden=true;save()}};
  draw();
- /* Pose editor: at any frame, nudge the bat, hands and body with sliders and see it live. Each change is a key on that
-  frame of this shot and tap, held as offsets from the animation and blended smoothly in and out over a few frames, so the
-  edit moves with the swing. Keys stay in this browser and copy out as text (offsets plus the edited pose) to paste into
-  the chat and bake into the shot. Lab only: a match never reads them. */
- const EK='br-shotlab-edits',D2R=Math.PI/180;let ED={},EB=12;
- try{const o=JSON.parse(localStorage.getItem(EK)||'{}');ED=o.edits||{};EB=o.blend||12}catch(e){ED={}}
- // name, label, unit, min, max, step; cm and degrees on the sliders
- const EP={
-  bat:['Bat',[['tf','Toe toward the face (+) or the back (−)','°',-90,90,1,'toe toward face'],['te','Toe sideways along the edges (+/−)','°',-90,90,1,'toe along edge'],
-   ['roll','Face roll on its own axis: + opens, − closes','°',-180,180,1,'face roll (+ opens)'],['ry','Bat turn round upright: + anticlockwise from above','°',-180,180,1,'bat turn (+ anticlockwise)']]],
-  hands:['Hands',[['hx','Hands to the off side (+) or leg side (−)','cm',-40,40,1,'hands to off side'],['hy','Hands up (+) or down (−)','cm',-40,40,1,'hands up'],
-   ['hz','Hands toward the keeper (+) or bowler (−)','cm',-40,40,1,'hands toward keeper']]],
-  arms:['Elbows',[['lead','Front elbow higher (+) or lower (−)','',-1,1,.02,'front elbow higher'],['rarm','Back elbow higher, rolling over (+) or lower (−)','',-1,1,.02,'back elbow higher']]],
-  body:['Body',[['fa','Shoulders open to the bowler (+) or closed (−)','°',-90,90,1,'shoulders open'],['pf','Hips open to the bowler (+) or closed (−)','°',-90,90,1,'hips open'],
-   ['bend','Bend forward over the ball (+) or stand up (−)','°',-45,45,1,'bend forward'],['side','Lean back toward the keeper (+) or toward the bowler (−)','°',-40,40,1,'lean back'],
-   ['px','Hips to the off side (+) or leg side (−)','cm',-40,40,1,'hips to off side'],['py','Hips up (+) or down (−)','cm',-30,30,1,'hips up'],['pz','Hips toward the keeper (+) or bowler (−)','cm',-50,50,1,'hips toward keeper']]],
-  legs:['Legs',[['ffx','Front foot to the off side (+) or leg side (−)','cm',-60,60,1,'front foot to off side'],['ffz','Front foot toward the keeper (+) or bowler (−)','cm',-80,80,1,'front foot toward keeper'],
-   ['ffy','Front foot lift','cm',0,40,1,'front foot lift'],['bfx','Back foot to the off side (+) or leg side (−)','cm',-60,60,1,'back foot to off side'],['bfz','Back foot toward the keeper (+) or bowler (−)','cm',-80,80,1,'back foot toward keeper'],
-   ['bfy','Back foot lift','cm',0,40,1,'back foot lift'],['kn','Back knee bends down (+) or straightens (−)','',-1,1,.02,'back knee down'],['heel','Back heel up onto the toe (+) or down (−)','°',-60,60,1,'back heel up']]]};
- const EDEF={};for(const g in EP)for(const c of EP[g][1])EDEF[c[0]]=c;
- const eid=()=>LAB.key+'|'+LAB.tap,ekeys=()=>ED[eid()]||(ED[eid()]=[]);
- const esave=()=>{for(const k in ED)if(!ED[k].length)delete ED[k];try{localStorage.setItem(EK,JSON.stringify({blend:EB,edits:ED}))}catch(e){}};
- // offsets at a (fractional) frame: each key is a hat that reaches out to its neighbours or EB frames, whichever is nearer,
- // so between two close keys the hats add to one and the pose eases from one edit to the next
- const eAt=(K,fr)=>{const o={};K=K.slice().sort((a,b)=>a.f-b.f);
-  K.forEach((k,i)=>{const L=i?Math.min(EB,k.f-K[i-1].f):EB,R=i<K.length-1?Math.min(EB,K[i+1].f-k.f):EB,
-   x=fr<k.f?(k.f-fr)/Math.max(L,.001):(fr-k.f)/Math.max(R,.001);if(x>=1)return;const w=smooth(1-x);
-   for(const n in k.v)o[n]=(o[n]||0)+w*k.v[n]});return o};
- const _ea=V(),_eb=V(),_ec=V(),_eq=new THREE.Quaternion(),_ey=V(0,1,0);
- const eApply=(Q,o)=>{const g=n=>o[n]||0;
-  Q[0]+=g('px')/100;Q[1]+=g('py')/100;Q[2]+=g('pz')/100;Q[3]+=g('fa')*D2R;Q[4]+=g('bend')*D2R;Q[5]+=g('side')*D2R;Q[6]+=g('pf')*D2R;
-  Q[7]+=g('ffx')/100;Q[8]+=g('ffz')/100;Q[13]+=g('ffy')/100;Q[10]+=g('bfx')/100;Q[11]+=g('bfz')/100;Q[14]+=g('bfy')/100;
-  Q[24]+=g('kn');Q[25]+=g('heel')*D2R;Q[26]+=g('lead');Q[28]+=g('rarm');
-  Q[15]+=g('hx')/100;Q[16]+=g('hy')/100;Q[17]+=g('hz')/100;
-  if(g('tf')||g('te')||g('roll')||g('ry')){const d=_ea.fromArray(Q,18).normalize(),n=_eb.fromArray(Q,21);n.addScaledVector(d,-n.dot(d));
-   if(n.lengthSq()<1e-6)return;n.normalize();
-   // one turn about the bat's own axes: across its face, along its edges, and round its length
-   const w=_ec.crossVectors(d,n).multiplyScalar(g('tf')*D2R).addScaledVector(n,g('te')*D2R).addScaledVector(d,g('roll')*D2R),a=w.length();
-   if(a>1e-6){_eq.setFromAxisAngle(w.divideScalar(a),a);d.applyQuaternion(_eq);n.applyQuaternion(_eq)}
-   if(g('ry')){_eq.setFromAxisAngle(_ey,g('ry')*D2R);d.applyQuaternion(_eq);n.applyQuaternion(_eq)}
-   Q[18]=d.x;Q[19]=d.y;Q[20]=d.z;Q[21]=n.x;Q[22]=n.y;Q[23]=n.z}};
- LAB.edit=(Q,t)=>{if(LAB.orig)return;const K=ED[eid()];if(K&&K.length)eApply(Q,eAt(K,(t-T0)*F))};
- let part='bat';try{part=localStorage.getItem(EK+'-part')||'bat'}catch(e){}if(!EP[part])part='bat';
- $('labPart').innerHTML=Object.keys(EP).map(g=>`<option value="${g}">${EP[g][0]}</option>`).join('');$('labPart').value=part;
- $('labBl').innerHTML=[4,8,12,20,30].map(b=>`<option value="${b}">Blend ±${b} frames</option>`).join('');$('labBl').value=EB;
- const fmt=(c,v)=>(c[2]===''?(+v).toFixed(2):Math.round(v))+(c[2]==='°'?'°':c[2]?' '+c[2]:'');
- const eSliders=()=>{$('labSl').innerHTML=EP[part][1].map(c=>`<div class="sl" data-n="${c[0]}"><span>${c[1]}</span><b></b><button data-z="${c[0]}" aria-label="Reset">0</button>
-   <input type="range" min="${c[3]}" max="${c[4]}" step="${c[5]}" data-e="${c[0]}" aria-label="${c[1]}"></div>`).join('');eSync()};
- // show the offsets in force at this frame; a key here shows its own values
- const eSync=()=>{const f=frameOf(LAB.t),K=ED[eid()]||[],k=K.find(k=>k.f===f),o=k?k.v:eAt(K,(LAB.t-T0)*F);
-  $('labSl').querySelectorAll('.sl').forEach(r=>{const n=r.dataset.n,v=o[n]||0,i=r.querySelector('input');
-   if(document.activeElement!==i||!LAB.drag)i.value=v;r.querySelector('b').textContent=fmt(EDEF[n],v);r.classList.toggle('ed',!!(k&&k.v[n]))});
-  $('labEm').textContent=k?`Key at frame ${f}. Changes ease in and out over ±${EB} frames.`:
-   K.length?`Frame ${f}: no key here yet. Move a slider to add one.`:`Pause on a frame and move a slider. Changes ease in and out over ±${EB} frames.`;
-  $('labEDel').disabled=!k;$('labK').innerHTML=K.length?K.slice().sort((a,b)=>a.f-b.f).map(k=>`<button data-k="${k.f}"${k.f===f?' class="on"':''}>Frame ${k.f}</button>`).join(''):'';
-  $('labEd').textContent=`Edit pose${Object.keys(ED).length?' ('+Object.values(ED).reduce((a,K)=>a+K.length,0)+')':''}`};
- LAB.eSync=eSync;
- $('labSl').oninput=e=>{const n=e.target.dataset.e;if(!n)return;LAB.drag=true;
-  // editing pins the frame: stop, snap to the whole frame, and make (or update) the key there
-  if(LAB.run)$('labPlay').click();const f=frameOf(LAB.t);LAB.t=f/F+T0;const K=ekeys();let k=K.find(k=>k.f===f);
-  if(!k){k={f,v:eAt(K,f)};K.push(k)}
-  k.v[n]=+e.target.value;if(!k.v[n])delete k.v[n];esave();eSync()};
- $('labSl').onchange=()=>{LAB.drag=false};
- $('labSl').onclick=e=>{const n=e.target.dataset.z;if(!n)return;const f=frameOf(LAB.t),K=ED[eid()]||[],k=K.find(k=>k.f===f);
-  if(k){delete k.v[n];if(!Object.keys(k.v).length)K.splice(K.indexOf(k),1);esave()}eSync()};
- $('labPart').onchange=e=>{part=e.target.value;try{localStorage.setItem(EK+'-part',part)}catch(x){}eSliders()};
- $('labBl').onchange=e=>{EB=+e.target.value;esave();eSync()};
- $('labEd').onclick=()=>{const h=!$('labE').hidden;$('labE').hidden=h;$('labOrig').hidden=h;if(!h){if(LAB.run)$('labPlay').click();eSliders()}};
- $('labOrig').onclick=()=>{LAB.orig=!LAB.orig;$('labOrig').classList.toggle('on',LAB.orig);$('labOrig').textContent=LAB.orig?'Showing original':'Show original'};
- $('labK').onclick=e=>{const f=e.target.dataset.k;if(f==null)return;LAB.run=false;$('labPlay').textContent='Play';LAB.t=+f/F+T0;eSync()};
- $('labEDel').onclick=()=>{const f=frameOf(LAB.t),K=ED[eid()]||[],i=K.findIndex(k=>k.f===f);if(i>=0){K.splice(i,1);esave()}eSync()};
- $('labEClr').onclick=()=>{const K=ED[eid()];if(K&&K.length&&confirm(`Remove all ${K.length} edit keys on this shot and tap?`)){delete ED[eid()];esave()}eSync()};
- // copy out: for each key, what was moved and the whole edited pose at that frame (in the right-hander's frame, metres and
- // radians, time from contact), which is what the shot's keys are written in
- const r3=a=>'['+Array.from(a).map(x=>(+x).toFixed(3)).join(', ')+']';
- $('labECopy').onclick=()=>{const ids=Object.keys(ED).filter(k=>ED[k].length);
-  if(!ids.length){$('labECopy').textContent='No edits yet';setTimeout(()=>$('labECopy').textContent='Copy all edits',1500);return}
-  const keep={key:LAB.key,tap:LAB.tap,t:LAB.t},Q=new Float32Array(NP),lines=[`Shot lab pose edits (blend ±${EB} frames)`],js={blend:EB,edits:{}};
-  for(const id of ids){const [key,tap]=id.split('|');if(!SHOTS[key])continue;LAB.key=key;LAB.tap=tap;build();js.edits[id]=[];
-   for(const k of ED[id].slice().sort((a,b)=>a.f-b.f)){const t=k.f/F+T0;poseAt(t,Q);eApply(Q,eAt(ED[id],k.f));
-    const ch=Object.keys(k.v).map(n=>`${EDEF[n][6]} ${k.v[n]>0?'+':''}${fmt(EDEF[n],k.v[n])}`).join(', ');
-    lines.push(`${SHOTS[key].n} · ${TAPN[tap]} · frame ${k.f} (${when(t)}): ${ch||'no change'}`);
-    const pose={t:+t.toFixed(4),h:r3(Q.slice(15,18)),d:r3(Q.slice(18,21)),n:r3(Q.slice(21,24)),p:r3(Q.slice(0,3)),fa:+Q[3].toFixed(3),bend:+Q[4].toFixed(3),
-     side:+Q[5].toFixed(3),pf:+Q[6].toFixed(3),ff:r3(Q.slice(7,10)),bf:r3(Q.slice(10,13)),fl:+Q[13].toFixed(3),bl:+Q[14].toFixed(3),kn:+Q[24].toFixed(3),
-     heel:+Q[25].toFixed(3),lead:+Q[26].toFixed(3),rollArm:+Q[28].toFixed(3)};
-    js.edits[id].push({f:k.f,v:k.v,pose})}}
-  LAB.key=keep.key;LAB.tap=keep.tap;build();LAB.t=keep.t;
-  const txt=lines.join('\n')+'\n\nData:\n'+JSON.stringify(js).replace(/"\[([^\]]*)\]"/g,'[$1]'),o=$('labOut');o.value=txt;o.hidden=false;
-  const ok=()=>{$('labECopy').textContent='Copied';setTimeout(()=>$('labECopy').textContent='Copy all edits',1800)};
-  const fall=()=>{o.focus();o.select();try{document.execCommand('copy');ok()}catch(e){$('labECopy').textContent='Select the text below and copy it'}};
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,fall);else fall()};
- $('labF').oninput=e=>{LAB.run=false;$('labPlay').textContent='Play';LAB.t=+e.target.value/F+T0};
  LAB.build=build;build();
  LAB.frame=rdt=>{
   if(LAB.run){if(LAB.t>=T1){LAB.wait+=rdt;if(LAB.wait>.8){LAB.wait=0;LAB.t=T0}}else LAB.t=Math.min(T1,LAB.t+rdt*LAB.sp)}
-  const t=LAB.t;poseAt(t,curQ);LAB.edit(curQ,t);applyRig(curQ,GX,GZ,0,0,t);
+  const t=LAB.t;poseAt(t,curQ);applyRig(curQ,GX,GZ,0,0,t);
   // the ball comes in at about 30 m/s and leaves along the line of the shot
   const c=LAB.c;if(t<0)ball.position.set(GX+c[0],c[1],GZ+c[2]+30*t);
   else{const d=V(Math.sin(LAB.th),LAB.loft?.35:.04,-Math.cos(LAB.th)).normalize();ball.position.set(GX+c[0],c[1],GZ+c[2]).addScaledVector(d,28*t)}
@@ -4195,7 +4090,7 @@ function shotLab(){
   camera.fov=fv*(tall?1.7:1);camera.updateProjectionMatrix();
   const n=frameOf(t),ms=Math.round(Math.abs(t)*1000),tap=Math.abs(t-LAB.ts)<.5/F?' · tap':'';
   const info=`${SHOTS[LAB.key].n} · frame ${n} · ${ms===0?'contact':ms+' ms '+(t<0?'before':'after')+' contact'}${tap}`;
-  if(info!==LAB.info){LAB.info=info;lt.innerHTML=`${SHOTS[LAB.key].n} · frame ${n}<small>${ms===0?'contact':ms+' ms '+(t<0?'before':'after')+' contact'}${tap}</small>`;$('labI').textContent=info;$('labF').value=n;if(!$('labE').hidden)LAB.eSync()}};
+  if(info!==LAB.info){LAB.info=info;lt.innerHTML=`${SHOTS[LAB.key].n} · frame ${n}<small>${ms===0?'contact':ms+' ms '+(t<0?'before':'after')+' contact'}${tap}</small>`;$('labI').textContent=info}};
 }
 /* ---------- league ---------- */
 /* Boundary Premier League: 8 franchises with home grounds, a single round robin and IPL playoffs.
