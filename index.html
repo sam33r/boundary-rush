@@ -1790,6 +1790,19 @@ function stroke(key,c,th,power=1){
    {dt:.08,h:[.58,1.03,.08],d:[.85,-.35,.1],n:[.45,.05,-.89]},
    {dt:.27,h:[.52,1.02,.06],d:[.8,-.25,.2],n:[.45,.05,-.89]}];
  }
+ if(!path&&(a!=='drive'||slog)){
+  // Same simple model as cut/late cut for every other shot: one constant
+  // face direction toward the ball/target, a plain hand/blade arc through
+  // the authored wind/impact/finish poses, no wrist rotation.
+  const ih=[impact[15],impact[16],impact[17]],id=[impact[18],impact[19],impact[20]];
+  const fn=[x,loft?.3:.05,z];
+  const fh=[finish[15],finish[16],finish[17]],fd=[finish[18],finish[19],finish[20]];
+  path=[
+   {dt:-.205,h:[wind[15],wind[16],wind[17]],d:[wind[18],wind[19],wind[20]],n:fn},
+   {dt:0,h:ih,d:id,n:fn},
+   {dt:.1,h:ih.map((v,i)=>v+(fh[i]-v)*.55),d:id.map((v,i)=>v+(fd[i]-v)*.55),n:fn},
+   {dt:.27,h:fh,d:fd,n:fn}];
+ }
  return {ready,wind,impact,after,finish,path,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0,roll:WROLL[key]||0,faceHold:a==='drive'&&!slog&&!S.def,faceBlend:a==='back'||a==='cut'||key==='slogsweep',bladeBlend:a==='back'||a==='cut'||a==='sweep'||a==='scoop',bladeTurn:late?.95:scoop?.8:a==='sweep'?1.7:a==='cut'?2:2.3}
 }
 function gatherStroke(plan,amount){
