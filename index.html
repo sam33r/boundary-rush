@@ -1748,7 +1748,7 @@ function stroke(key,c,th,power=1){
    follow(.12,{h:[.7,loft?y+.1:y-.06,-.3],d:[.85,loft?.45:-.25,-.45],fa:.42,pf:.35,
     bend:.24,heel:.16,n:[.3,loft?.5:-.9,.2],elbow:.32});
    finish=follow(.27,{p:[lerp(impact[0],impact[10],.2),.91,lerp(impact[2],impact[11],.2)],fa:.62,pf:.5,bend:.26,heel:.3,side:-.06,
-    h:loft?[.55,upper?1.58:1.5,-.2]:[.66,1.2,-.16],d:loft?[.5,upper?1.2:.9,.55]:[.78,-.08,.62],
+    h:loft?[.55,upper?1.58:1.5,-.2]:late?[.62,1.02,-.05]:[.66,1.2,-.16],d:loft?[.5,upper?1.2:.9,.55]:late?[.85,-.25,.45]:[.78,-.08,.62],
     n:loft?[.6,-.3,-.7]:[.2,-1,.25],elbow:.22});
   }
  }else if(a==='flick'){
@@ -1769,7 +1769,7 @@ function stroke(key,c,th,power=1){
   impact[28]=.19;
   for(const k of after)k.p[28]=roll*clamp(k.dt/.14,0,1)
  }
- return {ready,wind,impact,after,finish,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0,roll:WROLL[key]||0,faceHold:a==='drive'&&!slog&&!S.def,faceBlend:a==='back'||a==='cut'||key==='slogsweep'}
+ return {ready,wind,impact,after,finish,tgt:[x,loft?.5:.08,z],padClearance:on&&(a==='drive'||a==='flick')?.16:0,roll:WROLL[key]||0,faceHold:a==='drive'&&!slog&&!S.def,faceBlend:a==='back'||a==='cut'||key==='slogsweep',bladeBlend:a==='back'||a==='cut'||a==='sweep'||a==='scoop',bladeTurn:late?.95:scoop?.8:a==='sweep'?1.7:a==='cut'?2:2.3}
 }
 function gatherStroke(plan,amount){
  const {wind,impact}=plan,Q=lerpPose(new Float32Array(NP),wind,impact,amount);
@@ -1811,8 +1811,8 @@ function prepClip(plan,S,t){
  if(tw-clock>.16)keys.push({t:tw-.12,p:lerpPose(new Float32Array(NP),plan.ready,plan.wind,.55)});
  const W=tw>clock+.05?plan.wind:poseAt(clock,new Float32Array(NP));
  // check the swing about 45 ms out: by then a committed shot has taken over (play), so this only shows on a leave
- const stop=t-.045,arc=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:stop,faceHold:plan.faceHold,faceBlend:plan.faceBlend}),
-  C=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:t-.03,faceHold:plan.faceHold,faceBlend:plan.faceBlend}).pop();
+ const stop=t-.045,arc=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:stop,faceHold:plan.faceHold,faceBlend:plan.faceBlend,bladeBlend:plan.bladeBlend,bladeTurn:plan.bladeTurn}),
+  C=swingPath(body,tw,t,t+.3,W,plan.impact,plan.finish,plan.tgt,{until:t-.03,faceHold:plan.faceHold,faceBlend:plan.faceBlend,bladeBlend:plan.bladeBlend,bladeTurn:plan.bladeTurn}).pop();
  // the pick-up already carries the face the way the swing will (pointing at the ground at the top)
  if(keys.length&&arc.length)carryFace(keys[0].p,arc[0].p);
  keys.push(...arc);if(C)keys.push({t:t+.01,p:C.p,hold:true});keys.push({t:t+.3,p:plan.wind,hold:true});
@@ -1836,7 +1836,7 @@ function swingKeys(plan,start,tc,S,plain,bodyClip){
  // on the measured clock: top of the backlift ~0.19 s before contact whenever the tap came, blended in from wherever the
  // bat already is
  if(!S.def&&!plain){const tf=keys[keys.length-1].t,body=bodyClip||{t0:start,base:P,keys:keys.slice()},tw=tc-downT(S),
-  arc=swingPath(body,tw,tc,tf,wind,impact,finish,plan.tgt,{from:{t:start,P:poseAt(start,new Float32Array(NP))},roll:plan.roll,faceHold:plan.faceHold,faceBlend:plan.faceBlend});
+  arc=swingPath(body,tw,tc,tf,wind,impact,finish,plan.tgt,{from:{t:start,P:poseAt(start,new Float32Array(NP))},roll:plan.roll,faceHold:plan.faceHold,faceBlend:plan.faceBlend,bladeBlend:plan.bladeBlend,bladeTurn:plan.bladeTurn});
   keys.length=0;keys.push(...arc)}
  // Release tension in the shoulders while watching the shot, then lower the
  // blade outside the pads. A held duplicate pose used to freeze the entire body.
@@ -1910,12 +1910,16 @@ function swingPath(body,tw,tc,tf,W,C,F,T,o){o=o||{};
   hW=split(v3(W,15).sub(mid(W)),refH),hF=split(v3(F,15).sub(mid(F)),refH);
  // the blade comes down from behind (a negative angle) and goes on through the line (positive), however far it turns
  const wrap=(a,sg)=>a*sg<0?a+sg*2*Math.PI:a,bW={a:wrap(ang(dC,dW),-1),h:dW.dot(N)},bF={a:wrap(ang(dC,dF),1),h:dF.dot(N)},nC=v3(C,21),
+  qCF=new THREE.Quaternion().setFromUnitVectors(dC,dF),
+  rollF=(()=>{const nT=nC.clone().applyQuaternion(qCF);nT.addScaledVector(dF,-nT.dot(dF)).normalize();
+   const nFn=nF.clone().addScaledVector(dF,-nF.dot(dF)).normalize();
+   return Math.atan2(V().crossVectors(nT,nFn).dot(dF),nT.dot(nFn))})(),
   _q=new THREE.Quaternion(),_r=new THREE.Quaternion(),_o=V(),_p=V(),_n=V(),out=[];
  /* Measured on elite batters: the bat turns with steady angular acceleration from the top (peak ~1350 deg/s at contact,
   toe ~20 m/s), the hands lead it early and are slowing at contact, and after contact the blade keeps ~95% of its speed
   before checking into the finish. bp/hp give the share of the turn done before contact, kb/kh match speeds across it. */
  // a full backlift: the blade turns at least ~130 degrees on the way down, as in the measured drives
- if(!o.from||o.from.t<tw+.03)bW.a=Math.min(bW.a,-2.3);
+ if(!o.from||o.from.t<tw+.03)bW.a=Math.min(bW.a,-(o.bladeTurn||2.3));
  const D=Math.max(.05,tc-tw),A=Math.max(.05,tf-tc),hp=s=>.35*s+.65*s*s*(3-2*s),
   kh=2.8,hFa=hF.a<-1?hF.a+2*Math.PI:hF.a,fC=foreArm(C,v3(C,15),V());
  const at=(t,P)=>{let ha,hh,hl,ba,bh;
@@ -1925,7 +1929,12 @@ function swingPath(body,tw,tc,tf,W,C,F,T,o){o=o||{};
   const M=mid(P);_q.setFromAxisAngle(N,ha);_o.copy(refH).applyQuaternion(_q).multiplyScalar(hl).addScaledVector(N,hh).add(M);setV(P,15,_o.toArray());
   /* After contact the wrists stay firm: the bat keeps the angle it had to the arms when it met the ball, and it is the
    arms and the turning body that carry it on and soak up the swing (Sameer's notes; a wrist roll-over is rare). */
-  if(t>tc){_r.setFromUnitVectors(fC,foreArm(P,_o,_p));
+  if(t>tc){
+   if(o.bladeBlend){const u=clamp((t-tc)/A,0,1),q=1-Math.pow(1-u,2.2);
+    _r.identity().slerp(qCF,q);_o.copy(dC).applyQuaternion(_r).normalize();
+    _n.copy(nC).applyQuaternion(_r).applyAxisAngle(_o,rollF*smooth(u));
+    setV(P,18,_o.toArray());setV(P,21,_n.toArray());return P}
+   _r.setFromUnitVectors(fC,foreArm(P,_o,_p));
    _o.copy(dC).applyQuaternion(_r).normalize();_n.copy(nC).applyQuaternion(_r);
    // a rolling shot turns the face over on the bat's own axis in the first ~0.18 s after contact (closing it)
    // Back-foot and cut shots: the forearm transport rolls the face the wrong way (a punch ends facing
