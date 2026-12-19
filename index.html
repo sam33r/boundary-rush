@@ -1819,12 +1819,27 @@ function stroke(key,c,th,power=1){
     {dt:.08,h:K[5],d:K[6],n:fn2},
     {dt:.27,h:K[7],d:K[8],n:fn2}];
   }
-  if(key==='upper')path=[
-   {dt:-.205,h:[.38,1.35,.1],d:[.15,.95,.3],n:[.6,.35,-.7]},
-   {dt:-.09,h:[.5,1.38,0],d:[.45,.6,-.2],n:[.6,.35,-.7]},
-   {dt:0,h:ih,d:[.55,.35,-.55],n:[.6,.35,-.7]},
-   {dt:.08,h:[.62,1.45,-.1],d:[.7,.55,-.2],n:[.6,.35,-.7]},
-   {dt:.27,h:[.55,1.42,-.02],d:[.65,.7,0],n:[.6,.35,-.7]}];
+  /* Cut and upper cut follow the same rules as the cover drive and the lofted cover drive (Sameer's examples, Dec 2026):
+   1. Few keys: the top of the backlift, contact, then a follow-through and a held finish.
+   2. One unbroken downswing from the backlift straight to contact, with no middle key, so the bat sweeps down in one arc
+      (on a cut that arc carries the toe out over the off side and down onto the ball).
+   3. Contact is the fitted impact pose, so the middle of the bat meets the ball.
+   4. After contact the bat turns on in one plane, the plane of its contact angle and the line the ball goes, as the
+      drive turns on down the target line; it stops a little past that line (checked) or rides on high (lofted).
+   5. The hands go out along the line of the ball and come to rest; the face holds one direction throughout, with no
+      wrist roll. */
+  if(key==='cut'||key==='upper'){
+   const up=key==='upper',T=nrm([x,up?.5:.08,z]),e1=nrm([impact[18],impact[19],impact[20]]),td=T[0]*e1[0]+T[1]*e1[1]+T[2]*e1[2],
+    e2=nrm([T[0]-td*e1[0],T[1]-td*e1[1],T[2]-td*e1[2]]),D=g=>{const r=g*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return[c*e1[0]+s*e2[0],c*e1[1]+s*e2[1],c*e1[2]+s*e2[2]]},
+    hl=nrm([x,0,z]),out=(k,y)=>[ih[0]+k*hl[0],ih[1]+y,ih[2]+k*hl[2]],nf=up?T:nrm([x,-.12,z]);
+   path=[
+    {dt:-.205,h:[wind[15],wind[16],wind[17]],d:[wind[18],wind[19],wind[20]],n:nf},
+    {dt:0,h:ih,d:e1,n:nf},
+    {dt:.05,h:out(.1,up?.04:.01),d:D(40),n:nf},
+    // the checked cut holds with the arms out towards point; the upper cut, like the lofted drive, rides on up and the
+    // hands finish high with the toe pointing up over the off-side shoulder
+    ...up?[{dt:.12,h:out(.16,.14),d:D(75),n:nf},{dt:.3,h:out(.1,.4),d:nrm([.35,.8,.45]),n:nf}]:[{dt:.2,h:out(.22,.04),d:D(100),n:nf}]];
+  }
  }
  if(!path&&!S.def){
   // Same simple model as cut/late cut for every other shot: one constant
